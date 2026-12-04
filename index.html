@@ -539,12 +539,21 @@ const mdOf=s=>`${+s.slice(5,7)}/${+s.slice(8,10)}`;
 // 범위와 겹치는 일정을 주 단위로 묶는다. 여러 날 일정은 시작일(범위 전에 시작했으면 범위 첫날)에 한 줄만 둔다.
 function weekRows(evs,start,weeks){
   const end=addD(start,weeks*7-1);
-  const rows=evs.filter(e=>e.date<=end&&(e.endDate||e.date)>=start).map(e=>({...e,day:e.date<start?start:e.date}))
+  const all=evs.filter(e=>e.date<=end&&(e.endDate||e.date)>=start).map(e=>({...e,day:e.date<start?start:e.date}))
     .sort((a,b)=>(a.day+(a.allDay?"":a.time||"")).localeCompare(b.day+(b.allDay?"":b.time||"")));
+  // 여러 캘린더에 같이 올라간 회의(날짜, 시간, 제목이 같음)는 한 줄로 합치고 캘린더 이름만 모은다.
+  const seen=new Map();
+  for(const r of all){
+    const k=[r.day,r.endDate||"",r.allDay?"":r.time||"",r.endTime||"",(r.title||"").trim()].join("|"),p=seen.get(k);
+    if(!p)seen.set(k,{...r,cals:r.calendarName?[r.calendarName]:[]});
+    else if(r.calendarName&&!p.cals.includes(r.calendarName))p.cals.push(r.calendarName);
+  }
+  const rows=[...seen.values()];
   return Array.from({length:weeks},(_,i)=>{const s=addD(start,i*7),e=addD(s,6);return{start:s,end:e,rows:rows.filter(r=>r.day>=s&&r.day<=e)};});
 }
 console.assert(mondayOf("2026-12-06")==="2026-11-30"&&mondayOf("2026-12-07")==="2026-12-07","mondayOf");
 console.assert(weekRows([{date:"2026-12-05",endDate:"2026-12-08"},{date:"2026-12-14"}],"2026-12-07",1)[0].rows.length===1,"weekRows");
+console.assert((r=>r.length===2&&r[0].cals.join()==="A,B")(weekRows([{date:"2026-12-07",time:"09:00",title:"회의",calendarName:"A"},{date:"2026-12-07",time:"09:00",title:"회의 ",calendarName:"B"},{date:"2026-12-07",time:"10:00",title:"회의",calendarName:"A"}],"2026-12-07",1)[0].rows),"weekRows 중복");
 
 function WeekTable({events,onOpen}){
   const[weeks,setWeeks]=useState(()=>ld("bp-week-span",1));
@@ -605,7 +614,7 @@ function WeekTable({events,onOpen}){
               <tr className={isOpen?"bp-wk-open":""}>
                 <td data-l="날짜" className="bp-wk-nw">{mdOf(e.date)} ({DAYS_KR[new Date(e.date+"T00:00:00").getDay()]}){last?` ~ ${mdOf(last)}`:""}</td>
                 <td data-l="시간" className="bp-wk-nw">{e.allDay?"종일":e.time+(e.endTime?` ~ ${e.endTime}`:"")}</td>
-                <td className="bp-wk-t"><button aria-expanded={isOpen} onClick={()=>setOpen(isOpen?null:k)}>{e.title}</button>{cals.length>1&&e.calendarName?<small>{e.calendarName}</small>:null}</td>
+                <td className="bp-wk-t"><button aria-expanded={isOpen} onClick={()=>setOpen(isOpen?null:k)}>{e.title}</button>{cals.length>1&&e.cals.length?<small>{e.cals.join(" · ")}</small>:null}</td>
                 <td data-l="장소">{e.location||null}</td>
                 <td data-l="참석자">{d?(short(d.attendees)||null):<span className="bp-wk-wait">…</span>}</td>
                 <td data-l="목적">{d?(d.memo?<span className="bp-wk-clamp">{d.memo}</span>:null):<span className="bp-wk-wait">…</span>}</td>
