@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>김호 정신차려! - Smart Business Planner</title>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0F172A">
@@ -57,7 +59,6 @@ try {
 const fbAuth = fbReady ? firebase.auth() : null;
 const fbDb = fbReady ? firebase.firestore() : null;
 const fbGoogle = fbReady ? new firebase.auth.GoogleAuthProvider() : null;
-if(fbGoogle) fbGoogle.addScope('https://www.googleapis.com/auth/contacts.readonly');
 if(fbGoogle) fbGoogle.addScope('https://www.googleapis.com/auth/drive.file');
 
 async function cloudLoad(uid) {
@@ -69,23 +70,6 @@ async function cloudSaveAll(uid, data) {
   if (!fbDb) return;
   try { await fbDb.collection('users').doc(uid).set({ ...data, lastUpdated: new Date().toISOString() }, { merge: true }); }
   catch(e) { console.error("Cloud save:",e); }
-}
-
-// ─── Google Contacts API ───
-async function fetchGoogleContacts(token){
-  if(!token)throw new Error("No token");
-  const resp=await fetch('https://people.googleapis.com/v1/people/me/connections?personFields=names,emailAddresses,phoneNumbers,organizations&pageSize=500&sortOrder=FIRST_NAME_ASCENDING',{headers:{Authorization:`Bearer ${token}`}});
-  if(!resp.ok)throw new Error(`API ${resp.status}`);
-  const data=await resp.json();
-  return(data.connections||[]).map(p=>{
-    const name=p.names?.[0]?.displayName||"";
-    const email=p.emailAddresses?.[0]?.value||"";
-    const phone=p.phoneNumbers?.[0]?.value||"";
-    const company=p.organizations?.[0]?.name||"";
-    const position=p.organizations?.[0]?.title||"";
-    if(!name)return null;
-    return{id:"g_"+(name+email).replace(/[^a-zA-Z0-9]/g,"").slice(0,16)+Date.now()%1000,name,email,phone,company,position,notes:"",source:"google"};
-  }).filter(Boolean);
 }
 
 // ─── Google Drive Backup/Restore ───
@@ -157,10 +141,10 @@ async function driveRestore(token,fileId){
 // ─── Login Screen ───
 function LoginScreen({onLogin,onSkip}){
   return(
-    <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#0F172A 0%,#1E3A5F 50%,#0F172A 100%)",display:"flex",justifyContent:"center",alignItems:"center",fontFamily:"'Noto Sans KR',sans-serif",padding:20}}>
+    <div style={{minHeight:"100vh",background:"#0F172A",display:"flex",justifyContent:"center",alignItems:"center",fontFamily:"'Noto Sans KR',sans-serif",padding:20}}>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
       <div style={{textAlign:"center",maxWidth:360,width:"100%"}}>
-        <div style={{width:80,height:80,borderRadius:20,background:"linear-gradient(135deg,#3B82F6,#8B5CF6)",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px",boxShadow:"0 8px 32px rgba(59,130,246,0.4)"}}><span style={{fontSize:36,fontWeight:900,color:"#fff",letterSpacing:"-2px",fontFamily:"Arial Black,sans-serif",textShadow:"0 2px 8px rgba(0,0,0,0.3)"}}>KH</span></div>
+        <div style={{width:80,height:80,borderRadius:20,background:"#3B82F6",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px",boxShadow:"0 8px 32px rgba(59,130,246,0.4)"}}><span style={{fontSize:36,fontWeight:900,color:"#fff",letterSpacing:"-2px",fontFamily:"Arial Black,sans-serif",textShadow:"0 2px 8px rgba(0,0,0,0.3)"}}>KH</span></div>
         <h1 style={{color:"#fff",fontSize:28,fontWeight:800,marginBottom:4,letterSpacing:"-0.5px"}}>김호 정신차려!</h1>
         <p style={{color:"#64748B",fontSize:12,marginBottom:40,letterSpacing:2}}>SMART BUSINESS PLANNER</p>
         <button onClick={onLogin} style={{display:"flex",alignItems:"center",gap:12,margin:"0 auto",padding:"14px 32px",borderRadius:12,border:"none",background:"#fff",color:"#334155",fontSize:15,fontWeight:600,cursor:"pointer",boxShadow:"0 4px 24px rgba(0,0,0,0.3)",transition:"transform 0.15s",width:"100%",maxWidth:280,justifyContent:"center"}}
@@ -180,10 +164,6 @@ const DAYS_KR = ["일","월","화","수","목","금","토"];
 const MONTHS_KR = ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"];
 const PRI = { high:{bg:"#FEE2E2",text:"#DC2626",dot:"#EF4444",label:"상"}, medium:{bg:"#FFF7ED",text:"#EA580C",dot:"#F97316",label:"중"}, low:{bg:"#EFF6FF",text:"#2563EB",dot:"#3B82F6",label:"하"} };
 const CAT = { meeting:{i:"🤝",l:"미팅"}, call:{i:"📞",l:"통화"}, task:{i:"📋",l:"업무"}, travel:{i:"✈️",l:"출장"}, personal:{i:"👤",l:"개인"}, deadline:{i:"⏰",l:"마감"} };
-const MEMO_T = {
-  free:{icon:"📝",label:"자유 메모",color:"#6366F1"}, schedule:{icon:"📅",label:"일정 메모",color:"#0EA5E9"},
-  meeting:{icon:"🤝",label:"회의록",color:"#10B981"}, idea:{icon:"💡",label:"아이디어",color:"#F59E0B"}, diary:{icon:"📔",label:"일기",color:"#EC4899"},
-};
 const ALARM_OPTS = [{v:0,l:"정시"},{v:5,l:"5분 전"},{v:10,l:"10분 전"},{v:15,l:"15분 전"},{v:30,l:"30분 전"},{v:60,l:"1시간 전"},{v:1440,l:"1일 전"}];
 const TODO_CATS = ["업무","개인","프로젝트","연구","기타"];
 // Weekly routines: days = weekday numbers (0=일 … 6=토), time = optional "HH:MM"
@@ -213,7 +193,8 @@ const routineActive = (r,ds) => {
 };
 const NEWS_API = "https://lifeonmarsbiz.vercel.app/api/news";
 const PUBMED_BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
-const DOORAY_API = "https://lifeonmarsbiz.vercel.app/api/dooray";
+const DOORAY_API = "/api/dooray";
+const DOORAY_WEB = "https://basgenbio.dooray.com/calendar/schedules/";
 const uid = () => Date.now().toString(36)+Math.random().toString(36).substr(2,9);
 const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const pD = s => { const[y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
@@ -224,80 +205,40 @@ const TODAY = fmt(new Date());
 function ld(k,fb){try{const r=localStorage.getItem(k);return r?JSON.parse(r):fb;}catch{return fb;}}
 function sv(k,d){try{localStorage.setItem(k,JSON.stringify(d));}catch(e){console.error(e);}}
 
-// ─── Dooray API helpers ───
-async function doorayFetch(action, params={}){
-  try {
-    const qs = new URLSearchParams({action,...params}).toString();
-    const r = await fetch(`${DOORAY_API}?${qs}`);
-    if(!r.ok) return null;
-    return await r.json();
-  } catch(e){ console.error("Dooray fetch error:",e); return null; }
+// ─── Dooray API ───
+// 항상 {ok:true,...} 또는 {ok:false,error,code} 를 돌려준다. 로그인한 사용자만 호출할 수 있다.
+async function doorayCall(action,{params,body}={}){
+  try{
+    const u=fbAuth&&fbAuth.currentUser;
+    if(!u)return{ok:false,code:"login",error:"로그인하면 두레이 일정을 불러옵니다"};
+    const token=await u.getIdToken();
+    const qs=new URLSearchParams({action,...(params||{})}).toString();
+    const r=await fetch(`${DOORAY_API}?${qs}`,{method:body?"POST":"GET",headers:{Authorization:`Bearer ${token}`,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||d.ok!==true)return{ok:false,code:d.code||"server",error:d.error||`서버 오류 (${r.status})`};
+    return d;
+  }catch(e){console.error("Dooray:",e);return{ok:false,code:"network",error:"네트워크에 연결하지 못했습니다"};}
 }
-async function doorayPost(action, body){
-  try {
-    const r = await fetch(`${DOORAY_API}?action=${action}`, {
-      method: action==="delete"?"DELETE":action==="update"?"PUT":"POST",
-      headers:{"Content-Type":"application/json"},
-      body: JSON.stringify(body)
-    });
-    return await r.json();
-  } catch(e){ console.error("Dooray post error:",e); return null; }
-}
+// "3분 전" 같은 상대 시각
+const ago=iso=>{if(!iso)return"";const m=Math.floor((Date.now()-new Date(iso).getTime())/60000);
+  return m<1?"방금":m<60?`${m}분 전`:m<1440?`${Math.floor(m/60)}시간 전`:`${Math.floor(m/1440)}일 전`;};
 
 // ─── Notification Helper ───
 function requestNotifPermission(){try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission();}catch{}}
 function showNotif(title,body){try{if("Notification"in window&&Notification.permission==="granted")new Notification(title,{body,icon:"📅"});}catch{}}
 
 // ─── Confirm Dialog ───
-function ConfirmDialog({message,onConfirm,onCancel}){
+function ConfirmDialog({title="삭제할까요?",message,onConfirm,onCancel,action="삭제"}){
   return(
-    <div style={modalOverlay} onClick={onCancel}>
+    <div className="bp-overlay" style={modalOverlay} onClick={onCancel}>
       <div style={{background:"#fff",borderRadius:16,padding:20,width:"100%",maxWidth:340,boxShadow:"0 20px 60px rgba(0,0,0,0.25)"}} onClick={e=>e.stopPropagation()}>
-        <div style={{fontSize:15,fontWeight:600,color:"#1E293B",marginBottom:6,lineHeight:1.5}}>⚠️ 확인</div>
+        <div style={{fontSize:16,fontWeight:700,color:"#1E293B",marginBottom:6,lineHeight:1.5}}>{title}</div>
         <div style={{fontSize:14,color:"#64748B",marginBottom:20,lineHeight:1.6,wordBreak:"keep-all"}}>{message}</div>
         <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
-          <button onClick={onCancel} style={{...btnS,background:"#F1F5F9",color:"#64748B"}}>취소</button>
-          <button onClick={onConfirm} style={{...btnS,background:"#DC2626",color:"#fff"}}>삭제</button>
+          <button onClick={onCancel} style={{...btnS,minHeight:44,background:"#F1F5F9",color:"#64748B"}}>취소</button>
+          <button onClick={onConfirm} style={{...btnS,minHeight:44,background:"#DC2626",color:"#fff"}}>{action}</button>
         </div>
       </div>
-    </div>
-  );
-}
-
-// ─── Contact Picker ───
-function ContactPicker({contacts,value,onChange,onAddNew}){
-  const[open,setOpen]=useState(false);const[q,setQ]=useState("");const ref=useRef(null);
-  useEffect(()=>{const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);},[]);
-  const fl=contacts.filter(c=>c.name.toLowerCase().includes(q.toLowerCase())||c.company?.toLowerCase().includes(q.toLowerCase()));
-  return(
-    <div ref={ref} style={{position:"relative"}}>
-      <input value={value} onChange={e=>onChange(e.target.value)} onFocus={()=>setOpen(true)} placeholder="👥 참석자" style={inpS}/>
-      {open&&<div style={{position:"absolute",top:"100%",left:0,right:0,background:"#fff",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,0.15)",zIndex:50,maxHeight:200,overflow:"auto",marginTop:4,border:"1px solid #E2E8F0"}}>
-        <div style={{padding:"6px 8px",borderBottom:"1px solid #F1F5F9"}}><input value={q} onChange={e=>setQ(e.target.value)} placeholder="검색..." style={{...inpS,padding:"6px 10px",fontSize:13}}/></div>
-        {fl.map(c=><div key={c.id} onClick={()=>{onChange(value?value+", "+c.name:c.name);setOpen(false);setQ("");}}
-          style={{padding:"8px 12px",cursor:"pointer",borderBottom:"1px solid #F8FAFC",fontSize:13}}
-          onMouseEnter={e=>e.currentTarget.style.background="#F1F5F9"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-          <div style={{fontWeight:600,color:"#1E293B"}}>{c.name}</div>
-          <div style={{fontSize:11,color:"#94A3B8"}}>{c.company}{c.phone?` · ${c.phone}`:""}</div>
-        </div>)}
-        <div onClick={()=>{onAddNew();setOpen(false);}} style={{padding:"8px 12px",cursor:"pointer",color:"#3B82F6",fontWeight:600,fontSize:13,borderTop:"1px solid #E2E8F0"}}>+ 새 연락처 추가</div>
-      </div>}
-    </div>
-  );
-}
-
-// ─── Company Autocomplete ───
-function CompanyAC({contacts,value,onChange}){
-  const[open,setOpen]=useState(false);
-  const cos=[...new Set(contacts.map(c=>c.company).filter(Boolean))];
-  const fl=cos.filter(c=>c.toLowerCase().includes(value.toLowerCase()));
-  return(
-    <div style={{position:"relative"}}>
-      <input value={value} onChange={e=>{onChange(e.target.value);setOpen(true);}} onFocus={()=>setOpen(true)} onBlur={()=>setTimeout(()=>setOpen(false),200)} placeholder="🏢 회사명" style={inpS}/>
-      {open&&fl.length>0&&value&&<div style={{position:"absolute",top:"100%",left:0,right:0,background:"#fff",borderRadius:8,boxShadow:"0 4px 16px rgba(0,0,0,0.12)",zIndex:40,maxHeight:140,overflow:"auto",marginTop:2}}>
-        {fl.map(c=><div key={c} onClick={()=>{onChange(c);setOpen(false);}} style={{padding:"8px 14px",cursor:"pointer",fontSize:13,color:"#334155"}}
-          onMouseEnter={e=>e.currentTarget.style.background="#F1F5F9"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>🏢 {c}</div>)}
-      </div>}
     </div>
   );
 }
@@ -314,12 +255,12 @@ function CountdownAlarm({events}){
   if(!up.length)return null;
   const fmtCD=ms=>{if(ms<=0)return"지금!";const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return h>0?`${h}시간 ${m}분`:m>0?`${m}분 ${s}초`:`${s}초`;};
   return(
-    <div style={{background:"linear-gradient(135deg,#0F172A,#1E3A5F)",borderRadius:14,padding:"12px 14px",marginBottom:14}}>
-      <div style={{fontSize:10,fontWeight:700,color:"#94A3B8",marginBottom:8,letterSpacing:1.5}}>⏰ COUNTDOWN</div>
+    <div style={{background:"#0F172A",borderRadius:14,padding:"12px 14px",marginBottom:14}}>
+      <div style={{fontSize:11,fontWeight:700,color:"#94A3B8",marginBottom:8,letterSpacing:1.5}}>⏰ COUNTDOWN</div>
       <div style={{display:"flex",flexDirection:"column",gap:6}}>
         {up.map(e=><div key={e.id} style={{display:"flex",alignItems:"center",gap:8,background:"rgba(255,255,255,0.06)",borderRadius:10,padding:"8px 10px"}}>
           <span style={{fontSize:16}}>{CAT[e.category]?.i||"📅"}</span>
-          <div style={{flex:1,minWidth:0}}><div style={{fontSize:12,fontWeight:600,color:"#F1F5F9",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</div><div style={{fontSize:10,color:"#94A3B8"}}>{e.date} {e.time}</div></div>
+          <div style={{flex:1,minWidth:0}}><div style={{fontSize:12,fontWeight:600,color:"#F1F5F9",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</div><div style={{fontSize:11,color:"#94A3B8"}}>{e.date} {e.time}</div></div>
           <div style={{background:e.diff<=0?"#EF4444":e.diff<6e5?"#F97316":"#3B82F6",color:"#fff",padding:"3px 8px",borderRadius:20,fontSize:11,fontWeight:700,minWidth:50,textAlign:"center",flexShrink:0}}>{fmtCD(e.diff)}</div>
         </div>)}
       </div>
@@ -344,79 +285,79 @@ function Dashboard({events,todos}){
       {items.map(it=><div key={it.label} style={{background:it.bg,borderRadius:10,padding:"10px 4px",textAlign:"center"}}>
         <div style={{fontSize:14}}>{it.icon}</div>
         <div style={{fontSize:18,fontWeight:800,color:it.color,margin:"1px 0"}}>{it.value}</div>
-        <div style={{fontSize:9,color:"#64748B",fontWeight:600}}>{it.label}</div>
+        <div style={{fontSize:11,color:"#64748B",fontWeight:600}}>{it.label}</div>
       </div>)}
     </div>
   );
 }
 
 // ─── Share Modal ───
-function ShareModal({item,onClose,contacts}){
-  const[copied,setCopied]=useState(false);const[copiedContent,setCopiedContent]=useState(false);
-  const[mode,setMode]=useState(null); // null, "email", "sms"
-  const[cSearch,setCSearch]=useState("");
-  const txt=`[김호 정신차려!] ${item.title||"공유"}\n${item.date?`📅 ${item.date}`:""}${item.time?` ⏰ ${item.time}`:""}\n${item.location?`📍 ${item.location}\n`:""}${item.attendees?`👥 ${item.attendees}\n`:""}${item.memo||item.content||item.decisions||""}`.trim();
-  const copy=async(t,setter)=>{try{await navigator.clipboard.writeText(t);setter(true);setTimeout(()=>setter(false),2000);}catch{}};
-  const filteredC=(contacts||[]).filter(c=>{if(!cSearch)return true;const s=cSearch.toLowerCase();return c.name.toLowerCase().includes(s)||c.company?.toLowerCase().includes(s)||c.email?.toLowerCase().includes(s);});
-  const sendEmail=(email)=>{window.open(`mailto:${email}?subject=${encodeURIComponent(item.title||"공유")}&body=${encodeURIComponent(txt)}`);};
-  const sendSms=(phone)=>{window.open(`sms:${phone}?body=${encodeURIComponent(txt)}`);};
-
-  if(mode){
-    return(
-      <div style={modalOverlay} onClick={onClose}><div style={{...modalCont,maxWidth:380}} onClick={e=>e.stopPropagation()}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-          <h3 style={{margin:0,fontSize:16,fontWeight:700,color:"#1E293B"}}>{mode==="email"?"📧 이메일로 보내기":"📱 문자로 보내기"}</h3>
-          <button onClick={()=>setMode(null)} style={closeS}>←</button>
-        </div>
-        <input value={cSearch} onChange={e=>setCSearch(e.target.value)} placeholder="🔍 이름, 회사, 이메일 검색..." style={{...inpS,marginBottom:8}} autoFocus/>
-        {/* Direct send without contact */}
-        <button onClick={()=>{mode==="email"?sendEmail(""):sendSms("");}} style={{width:"100%",padding:"10px 12px",borderRadius:10,border:"2px dashed #E2E8F0",background:"#F8FAFC",color:"#64748B",fontSize:12,fontWeight:600,cursor:"pointer",marginBottom:8,textAlign:"left"}}>
-          {mode==="email"?"✉️ 받는 사람 직접 입력 (메일 앱에서)":"💬 번호 직접 입력 (문자 앱에서)"}
-        </button>
-        <div style={{maxHeight:250,overflow:"auto",display:"flex",flexDirection:"column",gap:4}}>
-          {filteredC.length===0&&<div style={{textAlign:"center",padding:16,color:"#94A3B8",fontSize:12}}>연락처가 없습니다</div>}
-          {filteredC.map(c=>{
-            const hasTarget=mode==="email"?c.email:c.phone;
-            if(!hasTarget)return null;
-            return(
-              <div key={c.id} onClick={()=>{mode==="email"?sendEmail(c.email):sendSms(c.phone);}} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",background:"#fff",borderRadius:10,cursor:"pointer",boxShadow:"0 1px 3px rgba(0,0,0,0.04)",border:"1px solid #F1F5F9"}}>
-                <div style={{width:32,height:32,borderRadius:8,background:c.source==="google"?"linear-gradient(135deg,#EA4335,#FBBC04)":"linear-gradient(135deg,#6366F1,#8B5CF6)",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:700,fontSize:13,flexShrink:0}}>{c.name.charAt(0)}</div>
-                <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:13,fontWeight:600,color:"#1E293B"}}>{c.name}{c.source==="google"&&<span style={{fontSize:8,color:"#EA4335",marginLeft:4}}>G</span>}</div>
-                  <div style={{fontSize:11,color:"#64748B",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{mode==="email"?c.email:c.phone}{c.company&&` · ${c.company}`}</div>
-                </div>
-                <span style={{fontSize:16}}>{mode==="email"?"📧":"📱"}</span>
-              </div>);
-          })}
-        </div>
-      </div></div>
-    );
-  }
-
+function ShareModal({item,onClose}){
+  const[copiedContent,setCopiedContent]=useState(false);
+  const txt=`${item.title||"공유"}\n${item.date?`${item.date}`:""}${item.time?` ${item.time}`:""}\n${item.location?`장소: ${item.location}\n`:""}${item.attendees?`참석: ${item.attendees}\n`:""}${item.memo||item.content||""}`.trim();
+  const copy=async()=>{try{await navigator.clipboard.writeText(txt);setCopiedContent(true);setTimeout(()=>setCopiedContent(false),2000);}catch{}};
+  const subject=encodeURIComponent(item.title||"공유"),body=encodeURIComponent(txt);
   const opts=[
-    {icon:"📧",label:"이메일",color:"#EA4335",tc:"#fff",action:()=>setMode("email")},
-    {icon:"📱",label:"문자",color:"#4CAF50",tc:"#fff",action:()=>setMode("sms")},
-    {icon:"💬",label:"카카오톡",color:"#FEE500",tc:"#3C1E1E",action:()=>{if(navigator.share)navigator.share({title:item.title||"공유",text:txt}).catch(()=>{});else copy(txt,setCopiedContent);}},
-    {icon:"📨",label:"두레이",color:"#3E6FE0",tc:"#fff",action:()=>{copy(txt,setCopiedContent);}},
+    {label:"이메일",action:()=>{window.open(`mailto:?subject=${subject}&body=${body}`);}},
+    {label:"문자",action:()=>{window.open(`sms:?body=${body}`);}},
+    ...(navigator.share?[{label:"다른 앱으로 공유",action:()=>{navigator.share({title:item.title||"공유",text:txt}).catch(()=>{});}}]:[]),
   ];
   return(
-    <div style={modalOverlay} onClick={onClose}><div style={{...modalCont,maxWidth:380}} onClick={e=>e.stopPropagation()}>
+    <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet" style={{...modalCont,maxWidth:420}} onClick={e=>e.stopPropagation()}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-        <h3 style={{margin:0,fontSize:17,fontWeight:700,color:"#1E293B"}}>공유하기</h3><button onClick={onClose} style={closeS}>✕</button></div>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:14}}>
-        {opts.map(o=><button key={o.label} onClick={o.action} style={{padding:"12px 8px",borderRadius:10,border:"none",background:o.color,color:o.tc,fontWeight:700,fontSize:13,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
-          <span style={{fontSize:20}}>{o.icon}</span>{o.label}</button>)}
+        <h3 style={{margin:0,fontSize:17,fontWeight:700,color:"#1E293B"}}>공유</h3><button onClick={onClose} aria-label="닫기" style={closeS}>✕</button></div>
+      <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap"}}>
+        {opts.map(o=><button key={o.label} onClick={o.action} style={{...btnS,flex:"1 1 0",minHeight:44,background:"#F1F5F9",color:"#1E293B",whiteSpace:"nowrap"}}>{o.label}</button>)}
       </div>
-      <div style={{background:"#F8FAFC",borderRadius:10,padding:10}}>
-        <pre style={{fontSize:11,color:"#475569",whiteSpace:"pre-wrap",margin:"0 0 6px",lineHeight:1.5,maxHeight:80,overflow:"auto"}}>{txt}</pre>
-        <button onClick={()=>copy(txt,setCopiedContent)} style={{...btnS,padding:"6px 12px",background:copiedContent?"#10B981":"#E2E8F0",color:copiedContent?"#fff":"#475569",fontSize:11,width:"100%"}}>{copiedContent?"✓ 복사됨":"📋 내용 복사"}</button>
+      <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
+        <pre style={{fontSize:12,color:"#475569",whiteSpace:"pre-wrap",margin:"0 0 8px",lineHeight:1.5,maxHeight:120,overflow:"auto",fontFamily:"inherit"}}>{txt}</pre>
+        <button onClick={copy} style={{...btnS,minHeight:44,background:copiedContent?"#10B981":"#1E293B",color:"#fff",width:"100%"}}>{copiedContent?"복사했습니다":"내용 복사"}</button>
       </div>
     </div></div>
   );
 }
 
 // ─── Settings Modal ───
-function SettingsModal({onClose,events,todos,memos,contacts,routines,savedItems,routineItems,memoArchive,todoArchive,onRestore,doorayStatus,onDooraySync,user,cloudSt,onLogin,onLogout,fbReady}){
+// ─── 상단 띠: 오늘 날씨 + 삼성전자 현재가 ───
+// 날씨: Open-Meteo (키 없음, 10분마다). 주가: /api/stock (네이버 금융 시세, 화면이 보일 때 1분마다).
+const CITIES={"서울":[37.5665,126.978],"인천":[37.4563,126.7052],"수원":[37.2636,127.0286],"성남":[37.42,127.1267],"춘천":[37.8813,127.7298],"강릉":[37.7519,128.8761],"청주":[36.6424,127.489],"대전":[36.3504,127.3845],"세종":[36.48,127.289],"전주":[35.8242,127.148],"광주":[35.1595,126.8526],"대구":[35.8714,128.6014],"포항":[36.019,129.3435],"울산":[35.5384,129.3114],"부산":[35.1796,129.0756],"창원":[35.228,128.6811],"제주":[33.4996,126.5312]};
+// WMO weather code → 한국어
+const skyText=c=>c===0?"맑음":c===1?"대체로 맑음":c===2?"구름 조금":c===3?"흐림":c<=48?"안개":c<=57?"이슬비":c<=67?"비":c<=77?"눈":c<=82?"소나기":c<=86?"소낙눈":"뇌우";
+function InfoStrip({city}){
+  const[w,setW]=useState(null);const[q,setQ]=useState(null);const[err,setErr]=useState({});
+  useEffect(()=>{
+    let live=true;setW(null);
+    const[lat,lon]=CITIES[city]||CITIES["서울"];
+    const load=()=>fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=1`)
+      .then(r=>r.json()).then(d=>{if(!live)return;
+        setW({t:Math.round(d.current.temperature_2m),sky:skyText(d.current.weather_code),hi:Math.round(d.daily.temperature_2m_max[0]),lo:Math.round(d.daily.temperature_2m_min[0])});setErr(e=>({...e,w:false}));})
+      .catch(()=>{if(live)setErr(e=>({...e,w:true}));});
+    load();const t=setInterval(load,600000);
+    return()=>{live=false;clearInterval(t);};
+  },[city]);
+  useEffect(()=>{
+    let live=true;
+    const load=()=>{if(document.hidden)return;
+      fetch("/api/stock").then(r=>r.json()).then(d=>{if(!live)return;if(!d.ok)throw new Error(d.error);setQ(d);setErr(e=>({...e,q:false}));})
+        .catch(()=>{if(live)setErr(e=>({...e,q:true}));});};
+    load();const t=setInterval(load,60000);
+    document.addEventListener("visibilitychange",load);
+    return()=>{live=false;clearInterval(t);document.removeEventListener("visibilitychange",load);};
+  },[]);
+  const col=q?(q.change>0?"#DC2626":q.change<0?"#2563EB":"#64748B"):"#64748B";
+  const mute={color:"#64748B"};
+  return(
+    <div className="bp-strip">
+      <div className="bp-main-content" style={{maxWidth:600,margin:"0 auto",display:"flex",justifyContent:"space-between",alignItems:"baseline",flexWrap:"wrap",gap:"2px 12px",fontSize:13,color:"#1E293B"}}>
+        <div>{w?<><span style={mute}>{city}</span> <b>{w.t}°</b> {w.sky} <span style={mute}>{w.hi}° / {w.lo}°</span></>:<span style={mute}>{err.w?"날씨를 불러오지 못했습니다":`${city} 날씨`}</span>}</div>
+        <div>{q?<><span style={mute}>삼성전자</span> <b>{q.price.toLocaleString("ko-KR")}</b> <span style={{color:col,fontWeight:600}}>{q.change>0?"▲":q.change<0?"▼":""}{Math.abs(q.change).toLocaleString("ko-KR")} ({q.rate>0?"+":""}{q.rate.toFixed(2)}%)</span> <span style={{...mute,fontSize:11}}>{q.open?`${q.at.slice(11,16)} 기준`:"장 마감"}{err.q?" · 갱신 실패":""}</span></>
+          :<span style={mute}>{err.q?"시세를 불러오지 못했습니다":"삼성전자"}</span>}</div>
+      </div>
+    </div>
+  );
+}
+
+function SettingsModal({onClose,events,todos,routines,savedItems,routineItems,todoArchive,onRestore,dooray,onDooraySync,city,onCity,user,cloudSt,onLogin,onLogout,fbReady}){
   const fileRef=useRef(null);
   const[driveMode,setDriveMode]=useState(null); // null, "list", "backing", "restoring"
   const[driveMsg,setDriveMsg]=useState("");
@@ -425,8 +366,8 @@ function SettingsModal({onClose,events,todos,memos,contacts,routines,savedItems,
 
   const getAllData=()=>({
     'bp-events':events.filter(e=>e.source!=="dooray"),
-    'bp-todos':todos,'bp-memos':memos,'bp-contacts':contacts,
-    'bp-routines':routines,'bp-saved':savedItems,'bp-routine-items':routineItems,'bp-memo-archive':memoArchive,'bp-todo-archive':todoArchive,
+    'bp-todos':todos,'bp-memos':ld('bp-memos',[]),'bp-contacts':ld('bp-contacts',[]),
+    'bp-routines':routines,'bp-saved':savedItems,'bp-routine-items':routineItems,'bp-memo-archive':ld('bp-memo-archive',[]),'bp-todo-archive':todoArchive,
   });
 
   const exportData=()=>{
@@ -500,7 +441,7 @@ function SettingsModal({onClose,events,todos,memos,contacts,routines,savedItems,
   const lastBackup=localStorage.getItem('bp-last-backup');
 
   return(
-    <div style={modalOverlay} onClick={onClose}><div style={{...modalCont,maxWidth:380,maxHeight:"90vh",overflow:"auto"}} onClick={e=>e.stopPropagation()}>
+    <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet" style={{...modalCont,maxWidth:380,maxHeight:"90vh",overflow:"auto"}} onClick={e=>e.stopPropagation()}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
         <h3 style={{margin:0,fontSize:17,fontWeight:700,color:"#1E293B"}}>⚙️ 설정</h3><button onClick={onClose} style={closeS}>✕</button></div>
       <div style={{display:"flex",flexDirection:"column",gap:10}}>
@@ -511,7 +452,7 @@ function SettingsModal({onClose,events,todos,memos,contacts,routines,savedItems,
             <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
               <img src={user.photoURL||""} style={{width:32,height:32,borderRadius:"50%"}} alt="" onError={e=>{e.target.style.display="none";}}/>
               <div><div style={{fontSize:12,fontWeight:600,color:"#1E293B"}}>{user.displayName||"사용자"}</div>
-                <div style={{fontSize:10,color:"#64748B"}}>{user.email}</div></div>
+                <div style={{fontSize:11,color:"#64748B"}}>{user.email}</div></div>
             </div>
             <div style={{fontSize:11,color:cloudSt==="synced"?"#059669":cloudSt==="syncing"?"#D97706":"#94A3B8",marginBottom:6}}>
               {cloudSt==="synced"?"✅ 클라우드 동기화됨":cloudSt==="syncing"?"⏳ 동기화 중...":cloudSt==="error"?"❌ 연결 오류":"대기 중"}</div>
@@ -525,8 +466,8 @@ function SettingsModal({onClose,events,todos,memos,contacts,routines,savedItems,
         {/* Google Drive Backup */}
         {user&&<div style={{background:"#FFFBEB",borderRadius:10,padding:12}}>
           <div style={{fontSize:13,fontWeight:700,color:"#1E293B",marginBottom:4}}>💾 Google Drive 백업</div>
-          <div style={{fontSize:10,color:"#92400E",marginBottom:8}}>데이터를 Google Drive에 안전하게 백업합니다</div>
-          {lastBackup&&<div style={{fontSize:10,color:"#64748B",marginBottom:6}}>마지막 백업: {new Date(lastBackup).toLocaleString("ko-KR")}</div>}
+          <div style={{fontSize:11,color:"#92400E",marginBottom:8}}>데이터를 Google Drive에 안전하게 백업합니다</div>
+          {lastBackup&&<div style={{fontSize:11,color:"#64748B",marginBottom:6}}>마지막 백업: {new Date(lastBackup).toLocaleString("ko-KR")}</div>}
           <div style={{display:"flex",gap:6,marginBottom:8}}>
             <button onClick={doBackup} disabled={driveMode==="backing"} style={{...btnS,background:"#F59E0B",color:"#fff",flex:1,padding:"9px 0",fontSize:12,opacity:driveMode==="backing"?0.6:1}}>
               {driveMode==="backing"?"⏳ 백업 중...":"☁️ 지금 백업"}
@@ -550,28 +491,32 @@ function SettingsModal({onClose,events,todos,memos,contacts,routines,savedItems,
               return(<div key={f.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 10px",background:"#fff",borderRadius:8,border:"1px solid #FDE68A"}}>
                 <div>
                   <div style={{fontSize:11,fontWeight:600,color:"#1E293B"}}>{dt.toLocaleDateString("ko-KR")} {dt.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}</div>
-                  <div style={{fontSize:9,color:"#94A3B8"}}>{f.name}{f.size&&` · ${(f.size/1024).toFixed(1)}KB`}</div>
+                  <div style={{fontSize:11,color:"#94A3B8"}}>{f.name}{f.size&&` · ${(f.size/1024).toFixed(1)}KB`}</div>
                 </div>
-                <button onClick={()=>doRestore(f.id,f.name)} style={{...btnS,background:"#3B82F6",color:"#fff",fontSize:10,padding:"5px 10px"}}>복원</button>
+                <button onClick={()=>doRestore(f.id,f.name)} style={{...btnS,background:"#3B82F6",color:"#fff",fontSize:11,padding:"5px 10px"}}>복원</button>
               </div>);
             })}
           </div>}
         </div>}
 
-        {/* Dooray Status */}
-        <div style={{background:doorayStatus?.connected?"#F0FDF4":"#FEF2F2",borderRadius:10,padding:12}}>
-          <div style={{fontSize:13,fontWeight:700,color:"#1E293B",marginBottom:6}}>🔗 두레이 캘린더</div>
-          {doorayStatus?.connected?
-            <div style={{fontSize:12,color:"#059669"}}>✅ 연결됨 · {doorayStatus.calendarName||"캘린더"} · {doorayStatus.totalCalendars||1}개</div>
-            :<div style={{fontSize:12,color:"#DC2626"}}>❌ 연결 안됨</div>}
-          <button onClick={onDooraySync} style={{...btnS,background:"#3E6FE0",color:"#fff",width:"100%",padding:"8px 0",marginTop:8,fontSize:12}}>🔄 지금 동기화</button>
+        <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
+          <label style={{...labS,fontSize:13,fontWeight:700,color:"#1E293B",marginBottom:6}} htmlFor="bp-city">날씨 지역</label>
+          <select id="bp-city" value={city} onChange={e=>onCity(e.target.value)} style={inpS}>{Object.keys(CITIES).map(c=><option key={c} value={c}>{c}</option>)}</select>
+        </div>
+        {/* Dooray */}
+        <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
+          <div style={{fontSize:13,fontWeight:700,color:"#1E293B",marginBottom:6}}>두레이 캘린더</div>
+          <div style={{fontSize:12,lineHeight:1.5,color:dooray.st==="error"?"#DC2626":dooray.st==="synced"?"#059669":"#64748B"}}>
+            {dooray.st==="synced"?`연결됨 · 캘린더 ${dooray.calendars.length}개 · ${ago(dooray.at)} 동기화`:dooray.st==="syncing"?"동기화 중":dooray.st==="login"?"로그인하면 두레이 일정을 불러옵니다":dooray.st==="error"?dooray.error:"아직 동기화하지 않았습니다"}
+          </div>
+          <button onClick={onDooraySync} disabled={dooray.st==="syncing"||dooray.st==="login"} style={{...btnS,background:"#3E6FE0",color:"#fff",width:"100%",minHeight:44,marginTop:8,opacity:dooray.st==="syncing"||dooray.st==="login"?0.5:1}}>지금 동기화</button>
         </div>
         {/* Data Stats */}
         <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
           <div style={{fontSize:13,fontWeight:700,color:"#1E293B",marginBottom:6}}>📊 데이터</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:6}}>
-            {[{l:"일정",v:events.length,c:"#3B82F6"},{l:"할일",v:todos.length,c:"#10B981"},{l:"메모",v:memos.length,c:"#F59E0B"},{l:"보관",v:(memoArchive||[]).length+(todoArchive||[]).length,c:"#15803D"},{l:"연락처",v:contacts.length,c:"#8B5CF6"}].map(s=>
-              <div key={s.l} style={{textAlign:"center"}}><div style={{fontSize:16,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:9,color:"#94A3B8"}}>{s.l}</div></div>)}
+            {[{l:"일정",v:events.length,c:"#3B82F6"},{l:"할일",v:todos.length,c:"#10B981"},{l:"보관",v:(todoArchive||[]).length,c:"#15803D"},{l:"스크랩",v:(savedItems||[]).length,c:"#F59E0B"}].map(s=>
+              <div key={s.l} style={{textAlign:"center"}}><div style={{fontSize:16,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:11,color:"#94A3B8"}}>{s.l}</div></div>)}
           </div>
         </div>
         {/* Local Backup */}
@@ -611,24 +556,24 @@ function Calendar({currentDate,selectedDate,onSelectDate,events,onMonthChange,on
   return(
     <div style={{background:"#fff",borderRadius:14,padding:"14px 10px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-        <button onClick={()=>onMonthChange(-1)} style={navS}>◂</button>
+        <button onClick={()=>onMonthChange(-1)} aria-label="이전 달" style={navS}>◂</button>
         <div style={{display:"flex",alignItems:"center",gap:6}}>
           <span style={{fontWeight:800,fontSize:16,color:"#1E293B"}}>{yr}년 {MONTHS_KR[mo]}</span>
-          <button onClick={onToday} style={{fontSize:9,padding:"2px 7px",borderRadius:6,border:"1px solid #E2E8F0",background:"#F8FAFC",color:"#3B82F6",fontWeight:700,cursor:"pointer"}}>오늘</button>
+          <button onClick={onToday} style={{fontSize:13,minHeight:36,padding:"0 12px",borderRadius:8,border:"1px solid #E2E8F0",background:"#F8FAFC",color:"#3B82F6",fontWeight:700,cursor:"pointer"}}>오늘</button>
         </div>
-        <button onClick={()=>onMonthChange(1)} style={navS}>▸</button>
+        <button onClick={()=>onMonthChange(1)} aria-label="다음 달" style={navS}>▸</button>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:1,textAlign:"center"}}>
-        {DAYS_KR.map((d,i)=><div key={d} style={{fontSize:10,fontWeight:700,color:i===0?"#EF4444":i===6?"#3B82F6":"#94A3B8",padding:"2px 0"}}>{d}</div>)}
+        {DAYS_KR.map((d,i)=><div key={d} style={{fontSize:11,fontWeight:700,color:i===0?"#EF4444":i===6?"#3B82F6":"#94A3B8",padding:"2px 0"}}>{d}</div>)}
         {cells.map((day,i)=>{
           if(!day)return<div key={`e-${i}`}/>;
           const ds=fmt(new Date(yr,mo,day)),isT=ds===TODAY,isS=ds===selectedDate,de=evDates[ds]||[],ci=i%7;
           const hasDooray=de.some(e=>e.source==="dooray");
           return(<button key={i} onClick={()=>onSelectDate(ds)}
-            style={{position:"relative",border:"none",borderRadius:8,padding:"4px 2px 8px",cursor:"pointer",background:isS?"#1E293B":isT?"#EFF6FF":"transparent",
-              color:isS?"#fff":ci===0?"#EF4444":ci===6?"#3B82F6":"#334155",fontWeight:isT||isS?700:400,fontSize:13,transition:"all 0.12s"}}>
+            style={{position:"relative",border:"none",borderRadius:8,minHeight:44,padding:"4px 2px 10px",cursor:"pointer",background:isS?"#1E293B":isT?"#EFF6FF":"transparent",
+              color:isS?"#fff":ci===0?"#EF4444":ci===6?"#3B82F6":"#334155",fontWeight:isT||isS?700:400,fontSize:15,transition:"all 0.12s"}} aria-label={`${mo+1}월 ${day}일${de.length?`, 일정 ${de.length}건`:""}`} aria-pressed={isS}>
             {day}
-            {de.length>0&&<div style={{display:"flex",justifyContent:"center",gap:2,position:"absolute",bottom:1,left:0,right:0}}>
+            {de.length>0&&<div style={{display:"flex",justifyContent:"center",gap:2,position:"absolute",bottom:5,left:0,right:0}}>
               {de.slice(0,3).map((ev,j)=><div key={j} style={{width:4,height:4,borderRadius:"50%",background:isS?"#fff":ev.source==="dooray"?"#3E6FE0":PRI[ev.priority]?.dot||"#94A3B8"}}/>)}</div>}
           </button>);
         })}
@@ -655,23 +600,25 @@ function EventCard({ev,onEdit,onShare,isPast,isChecked,onToggleCheck}){
         <div style={{flex:1,minWidth:0}} onClick={()=>onEdit(ev)}>
           <div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}>
             <span style={{fontWeight:600,fontSize:13,color:grayOut||isChecked?"#94A3B8":"#1E293B",wordBreak:"keep-all",lineHeight:1.4,textDecoration:isChecked?"line-through":"none"}}>{ev.title}</span>
-            {isPast&&!isChecked&&<span style={{fontSize:9,background:"#F1F5F9",color:"#94A3B8",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>완료</span>}
-            {isOngoing&&<span style={{fontSize:9,background:"#DCFCE7",color:"#16A34A",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>진행중</span>}
-            {isDooray&&<span style={{fontSize:9,background:"#DBEAFE",color:"#3E6FE0",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>두레이</span>}
+            {isPast&&!isChecked&&<span style={{fontSize:11,background:"#F1F5F9",color:"#94A3B8",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>완료</span>}
+            {isOngoing&&<span style={{fontSize:11,background:"#DCFCE7",color:"#16A34A",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>진행중</span>}
+            {isDooray&&<span style={{fontSize:11,background:"#DBEAFE",color:"#3E6FE0",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>두레이</span>}
           </div>
           <div style={{display:"flex",alignItems:"center",gap:4,marginTop:3,flexWrap:"wrap"}}>
+            {ev.allDay&&<span style={{fontSize:11,color:"#94A3B8",fontWeight:500}}>종일</span>}
             {ev.time&&<span style={{fontSize:11,color:"#94A3B8",fontWeight:500}}>{ev.time}{ev.endTime?`-${ev.endTime}`:""}</span>}
-            {isMultiDay&&<span style={{fontSize:10,color:grayOut?"#94A3B8":"#3B82F6",fontWeight:500}}>📅 {ev.date} ~ {ev.endDate}</span>}
-            {ev.calendarName&&<span style={{fontSize:9,color:"#94A3B8"}}>· {ev.calendarName}</span>}
+            {ev.status==="declined"&&<span style={{fontSize:11,color:"#DC2626",fontWeight:600}}>불참</span>}
+            {isMultiDay&&<span style={{fontSize:11,color:grayOut?"#94A3B8":"#3B82F6",fontWeight:500}}>📅 {ev.date} ~ {ev.endDate}</span>}
+            {ev.calendarName&&<span style={{fontSize:11,color:"#94A3B8"}}>· {ev.calendarName}</span>}
           </div>
           {ev.attendees&&<div style={{fontSize:11,color:grayOut?"#B0B8C4":"#2563EB",marginTop:2,fontWeight:500}}>👥 {ev.attendees}</div>}
           {ev.company&&<div style={{fontSize:11,color:grayOut?"#B0B8C4":"#64748B",marginTop:1}}>🏢 {ev.company}</div>}
           {ev.location&&<div style={{fontSize:11,color:grayOut?"#B0B8C4":"#64748B",marginTop:1}}>📍 {ev.location}</div>}
         </div>
-        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,flexShrink:0}}>
-          {ev.alarm>=0&&<span style={{fontSize:8,background:"#DBEAFE",color:"#2563EB",borderRadius:3,padding:"0px 3px",fontWeight:600}}>⏰</span>}
-          {isDooray&&<button onClick={e=>{e.stopPropagation();if(ev.doorayId)window.open(`https://basgenbio.dooray.com/calendar/schedules/${ev.doorayId}`,"_blank");}} style={{border:"none",background:"none",cursor:"pointer",fontSize:11,padding:0,color:"#94A3B8"}}>↗</button>}
-          <button onClick={e=>{e.stopPropagation();onShare(ev);}} style={{border:"none",background:"none",cursor:"pointer",fontSize:11,padding:0,color:"#94A3B8"}}>📤</button>
+        <div style={{display:"flex",alignItems:"center",flexShrink:0}}>
+          {ev.alarm>=0&&<span style={{fontSize:11,background:"#DBEAFE",color:"#2563EB",borderRadius:3,padding:"0px 3px",fontWeight:600}}>⏰</span>}
+          {isDooray&&<button onClick={e=>{e.stopPropagation();if(ev.doorayId)window.open(DOORAY_WEB+ev.doorayId,"_blank","noopener");}} aria-label="두레이에서 열기" style={{border:"none",background:"none",cursor:"pointer",fontSize:16,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>↗</button>}
+          <button onClick={e=>{e.stopPropagation();onShare(ev);}} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:16,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>📤</button>
         </div>
       </div>
     </div>
@@ -679,73 +626,77 @@ function EventCard({ev,onEdit,onShare,isPast,isChecked,onToggleCheck}){
 }
 
 // ─── Event Form ───
-function EventForm({event,onSave,onClose,onDelete,contacts,onAddContact,selectedDate}){
-  const[f,setF]=useState(event||{id:uid(),title:"",date:selectedDate||TODAY,endDate:"",time:"09:00",endTime:"10:00",category:"meeting",priority:"medium",location:"",attendees:"",memo:"",alarm:15,company:"",source:"local"});
-  const[confirmDel,setConfirmDel]=useState(false);
+function EventForm({event,onSave,onClose,onDelete,selectedDate,doorayOn}){
+  const[f,setF]=useState(event||{id:uid(),title:"",date:selectedDate||TODAY,endDate:"",time:"09:00",endTime:"10:00",allDay:false,category:"meeting",priority:"medium",location:"",attendees:"",memo:"",alarm:15,company:"",source:"local",toDooray:!!doorayOn&&localStorage.getItem("bp-to-dooray")!=="0"});
+  const[confirmDel,setConfirmDel]=useState(false);const[busy,setBusy]=useState(false);
   const u=(k,v)=>setF(p=>({...p,[k]:v}));
-  const isDooray=f.source==="dooray";
+  const isDooray=f.source==="dooray";const locked=isDooray&&!!f.readOnly;
+  const memo0=useRef(null);
+  // 두레이 목록에는 본문과 참석자가 없어서 일정을 열 때 따로 받는다
+  useEffect(()=>{
+    if(!event||event.source!=="dooray"||!event.calendarId)return;
+    let live=true;
+    doorayCall("detail",{params:{calendarId:event.calendarId,doorayId:event.doorayId}}).then(r=>{
+      if(!live||!r.ok)return;
+      memo0.current=r.memo||"";
+      setF(p=>({...p,memo:r.memo||"",attendees:r.attendees||p.attendees||""}));
+    });
+    return()=>{live=false;};
+  },[]);
+  const badRange=!!f.endDate&&f.endDate<f.date;
+  const canSave=!!f.title.trim()&&!badRange&&!busy;
+  const submit=async()=>{
+    if(!canSave)return;
+    setBusy(true);
+    // 메모를 고치지 않았으면 두레이 본문(서식 포함)을 건드리지 않는다
+    await onSave(f.allDay?{...f,time:"",endTime:""}:f,{memoChanged:isDooray&&memo0.current!==null&&f.memo!==memo0.current});
+    setBusy(false);
+  };
+  const checkS={display:"flex",alignItems:"center",gap:8,fontSize:14,color:"#1E293B",minHeight:44,cursor:"pointer"};
   return(
-    <div style={modalOverlay} onClick={onClose}><div style={{...modalCont,maxHeight:"90vh",overflow:"auto"}} onClick={e=>e.stopPropagation()}>
+    <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet" style={modalCont} onClick={e=>e.stopPropagation()}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-        <h3 style={{margin:0,fontSize:17,fontWeight:700,color:"#1E293B"}}>{event?"일정 수정":"새 일정"}{isDooray&&<span style={{fontSize:11,color:"#3E6FE0",fontWeight:500}}> (두레이)</span>}</h3><button onClick={onClose} style={closeS}>✕</button></div>
+        <h3 style={{margin:0,fontSize:17,fontWeight:700,color:"#1E293B"}}>{event?"일정 수정":"새 일정"}{isDooray&&<span style={{fontSize:12,color:"#3E6FE0",fontWeight:600}}> · 두레이</span>}</h3><button onClick={onClose} aria-label="닫기" style={closeS}>✕</button></div>
+      {locked&&<div style={{fontSize:12,color:"#64748B",background:"#F1F5F9",borderRadius:8,padding:"8px 10px",marginBottom:10,lineHeight:1.5}}>{f.recurring?"반복 일정":"프로젝트 업무"}은 제목과 시간을 두레이에서만 고칠 수 있습니다. 여기서는 분류와 알림만 저장됩니다.</div>}
       <div style={{display:"flex",flexDirection:"column",gap:10}}>
-        <input value={f.title} onChange={e=>u("title",e.target.value)} placeholder="📌 일정 제목 *" style={inpS} autoFocus/>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
-          <div><label style={labS}>시작일</label><input type="date" value={f.date} onChange={e=>u("date",e.target.value)} style={inpS}/></div>
-          <div><label style={labS}>종료일</label><input type="date" value={f.endDate||""} onChange={e=>u("endDate",e.target.value)} style={inpS}/></div>
+        <input value={f.title} disabled={locked} onChange={e=>u("title",e.target.value)} placeholder="일정 제목" aria-label="일정 제목" style={inpS} autoFocus={!event}/>
+        <label style={checkS}><input type="checkbox" checked={!!f.allDay} disabled={locked} onChange={e=>setF(p=>({...p,allDay:e.target.checked,time:p.time||"09:00",endTime:p.endTime||"10:00"}))} style={{width:20,height:20}}/>종일</label>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <div><label style={labS}>시작일</label><input type="date" value={f.date} disabled={locked} onChange={e=>u("date",e.target.value)} style={inpS}/></div>
+          <div><label style={labS}>종료일</label><input type="date" value={f.endDate||""} disabled={locked} onChange={e=>u("endDate",e.target.value)} style={inpS}/></div>
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
-          <div><label style={labS}>시작</label><input type="time" value={f.time} onChange={e=>u("time",e.target.value)} style={inpS}/></div>
-          <div><label style={labS}>종료</label><input type="time" value={f.endTime} onChange={e=>u("endTime",e.target.value)} style={inpS}/></div>
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
-          <div><label style={labS}>카테고리</label><select value={f.category} onChange={e=>u("category",e.target.value)} style={inpS}>
-            {Object.entries(CAT).map(([k,v])=><option key={k} value={k}>{v.i} {v.l}</option>)}</select></div>
-          <div><label style={labS}>⏰ 알람</label><select value={f.alarm} onChange={e=>u("alarm",Number(e.target.value))} style={inpS}><option value={-1}>없음</option>
+        {badRange&&<div style={{fontSize:12,color:"#DC2626"}}>종료일이 시작일보다 빠릅니다.</div>}
+        {!f.allDay&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <div><label style={labS}>시작</label><input type="time" value={f.time||""} disabled={locked} onChange={e=>u("time",e.target.value)} style={inpS}/></div>
+          <div><label style={labS}>종료</label><input type="time" value={f.endTime==="24:00"?"23:59":f.endTime||""} disabled={locked} onChange={e=>u("endTime",e.target.value)} style={inpS}/></div>
+        </div>}
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <div><label style={labS}>분류</label><select value={f.category} onChange={e=>u("category",e.target.value)} style={inpS}>
+            {Object.entries(CAT).map(([k,v])=><option key={k} value={k}>{v.l}</option>)}</select></div>
+          <div><label style={labS}>알림</label><select value={f.alarm} onChange={e=>u("alarm",Number(e.target.value))} style={inpS}><option value={-1}>없음</option>
             {ALARM_OPTS.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
         </div>
         <div><label style={labS}>우선순위</label>
-          <div style={{display:"flex",gap:5}}>{[["high","상"],["medium","중"],["low","하"]].map(([k,l])=>
-            <button key={k} onClick={()=>u("priority",k)} style={{flex:1,padding:"7px 0",borderRadius:8,border:f.priority===k?`2px solid ${PRI[k].dot}`:"2px solid #E2E8F0",background:f.priority===k?PRI[k].bg:"#fff",color:f.priority===k?PRI[k].text:"#64748B",fontWeight:600,fontSize:12,cursor:"pointer"}}>{l}</button>
+          <div style={{display:"flex",gap:6}}>{[["high","상"],["medium","중"],["low","하"]].map(([k,l])=>
+            <button key={k} onClick={()=>u("priority",k)} aria-pressed={f.priority===k} style={{flex:1,minHeight:40,borderRadius:8,border:f.priority===k?`2px solid ${PRI[k].dot}`:"2px solid #E2E8F0",background:f.priority===k?PRI[k].bg:"#fff",color:f.priority===k?PRI[k].text:"#64748B",fontWeight:600,fontSize:13,cursor:"pointer"}}>{l}</button>
           )}</div></div>
-        <CompanyAC contacts={contacts} value={f.company||""} onChange={v=>u("company",v)}/>
-        <ContactPicker contacts={contacts} value={f.attendees} onChange={v=>u("attendees",v)} onAddNew={onAddContact}/>
-        <input value={f.location} onChange={e=>u("location",e.target.value)} placeholder="📍 장소" style={inpS}/>
-        <textarea value={f.memo} onChange={e=>u("memo",e.target.value)} placeholder="📝 메모" rows={3} style={{...inpS,resize:"vertical"}}/>
+        <input value={f.location||""} disabled={locked} onChange={e=>u("location",e.target.value)} placeholder="장소" aria-label="장소" style={inpS}/>
+        {isDooray
+          ?(f.attendees?<div style={{fontSize:13,color:"#64748B",lineHeight:1.5}}><span style={{...labS,display:"block"}}>참석자 (두레이에서 관리)</span>{f.attendees}</div>:null)
+          :<input value={f.attendees||""} onChange={e=>u("attendees",e.target.value)} placeholder="참석자" aria-label="참석자" style={inpS}/>}
+        <input value={f.company||""} onChange={e=>u("company",e.target.value)} placeholder="회사" aria-label="회사" style={inpS}/>
+        <textarea value={f.memo||""} disabled={locked} onChange={e=>u("memo",e.target.value)} placeholder="메모" aria-label="메모" rows={3} style={{...inpS,resize:"vertical"}}/>
+        {!event&&doorayOn&&<label style={checkS}><input type="checkbox" checked={!!f.toDooray} onChange={e=>{u("toDooray",e.target.checked);localStorage.setItem("bp-to-dooray",e.target.checked?"1":"0");}} style={{width:20,height:20}}/>두레이 캘린더에도 등록</label>}
       </div>
-      <div style={{display:"flex",gap:6,marginTop:14}}>
-        {event&&<button onClick={()=>setConfirmDel(true)} style={{...btnS,background:"#FEE2E2",color:"#DC2626",fontSize:12}}>삭제</button>}
+      <div style={{display:"flex",gap:8,marginTop:16,alignItems:"center",flexWrap:"wrap"}}>
+        {event&&!locked&&<button onClick={()=>setConfirmDel(true)} style={{...btnS,minHeight:44,background:"#FEE2E2",color:"#DC2626"}}>삭제</button>}
+        {isDooray&&f.doorayId&&<a href={DOORAY_WEB+f.doorayId} target="_blank" rel="noopener noreferrer" style={{fontSize:13,color:"#3E6FE0",fontWeight:600,padding:"12px 4px",textDecoration:"none"}}>두레이에서 열기</a>}
         <div style={{flex:1}}/>
-        <button onClick={onClose} style={{...btnS,background:"#F1F5F9",color:"#64748B",fontSize:12}}>취소</button>
-        <button onClick={()=>{if(f.title.trim())onSave(f);}} style={{...btnS,background:"#1E293B",color:"#fff",fontSize:12,opacity:f.title.trim()?1:0.4}}>
-          {isDooray?"두레이 저장":"저장"}</button>
+        <button onClick={onClose} style={{...btnS,minHeight:44,background:"#F1F5F9",color:"#64748B"}}>취소</button>
+        <button onClick={submit} disabled={!canSave} style={{...btnS,minHeight:44,background:"#1E293B",color:"#fff",opacity:canSave?1:0.4}}>
+          {busy?"저장 중":isDooray&&!locked?"두레이에 저장":"저장"}</button>
       </div>
-      {confirmDel&&<ConfirmDialog message={`"${event.title}" 삭제?`} onConfirm={()=>onDelete(event.id)} onCancel={()=>setConfirmDel(false)}/>}
-    </div></div>
-  );
-}
-
-// ─── Contact Form ───
-function ContactForm({contact,onSave,onClose,onDelete}){
-  const[f,setF]=useState(contact||{id:uid(),name:"",company:"",phone:"",email:"",position:"",notes:""});
-  const[confirmDel,setConfirmDel]=useState(false);const u=(k,v)=>setF(p=>({...p,[k]:v}));
-  return(
-    <div style={modalOverlay} onClick={onClose}><div style={modalCont} onClick={e=>e.stopPropagation()}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-        <h3 style={{margin:0,fontSize:17,fontWeight:700,color:"#1E293B"}}>{contact?"연락처 수정":"새 연락처"}</h3><button onClick={onClose} style={closeS}>✕</button></div>
-      <div style={{display:"flex",flexDirection:"column",gap:10}}>
-        <input value={f.name} onChange={e=>u("name",e.target.value)} placeholder="👤 이름 *" style={inpS} autoFocus/>
-        <input value={f.company} onChange={e=>u("company",e.target.value)} placeholder="🏢 회사" style={inpS}/>
-        <input value={f.position} onChange={e=>u("position",e.target.value)} placeholder="💼 직책" style={inpS}/>
-        <input value={f.phone} onChange={e=>u("phone",e.target.value)} placeholder="📱 전화번호" style={inpS} type="tel"/>
-        <input value={f.email} onChange={e=>u("email",e.target.value)} placeholder="📧 이메일" style={inpS} type="email"/>
-        <textarea value={f.notes} onChange={e=>u("notes",e.target.value)} placeholder="📝 메모" rows={2} style={{...inpS,resize:"vertical"}}/>
-      </div>
-      <div style={{display:"flex",gap:6,marginTop:14}}>
-        {contact&&<button onClick={()=>setConfirmDel(true)} style={{...btnS,background:"#FEE2E2",color:"#DC2626",fontSize:12}}>삭제</button>}
-        <div style={{flex:1}}/><button onClick={onClose} style={{...btnS,background:"#F1F5F9",color:"#64748B",fontSize:12}}>취소</button>
-        <button onClick={()=>{if(f.name.trim())onSave(f);}} style={{...btnS,background:"#1E293B",color:"#fff",fontSize:12,opacity:f.name.trim()?1:0.4}}>저장</button></div>
-      {confirmDel&&<ConfirmDialog message={`"${contact.name}" 삭제?`} onConfirm={()=>onDelete(contact.id)} onCancel={()=>setConfirmDel(false)}/>}
+      {confirmDel&&<ConfirmDialog title="일정을 삭제할까요?" message={`"${event.title}" ${isDooray?"일정이 두레이 캘린더에서도 삭제되며 되돌릴 수 없습니다.":"일정을 삭제하면 되돌릴 수 없습니다."}`} onConfirm={()=>{setConfirmDel(false);onDelete(event.id);}} onCancel={()=>setConfirmDel(false)}/>}
     </div></div>
   );
 }
@@ -755,7 +706,7 @@ function TodoForm({todo,onSave,onClose,onDelete}){
   const[f,setF]=useState(todo||{id:uid(),title:"",priority:"medium",createdDate:TODAY,completed:false,completedDate:null,category:"업무",notes:"",dueDate:""});
   const[confirmDel,setConfirmDel]=useState(false);const u=(k,v)=>setF(p=>({...p,[k]:v}));
   return(
-    <div style={modalOverlay} onClick={onClose}><div style={modalCont} onClick={e=>e.stopPropagation()}>
+    <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet" style={modalCont} onClick={e=>e.stopPropagation()}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
         <h3 style={{margin:0,fontSize:17,fontWeight:700,color:"#1E293B"}}>{todo?"할 일 수정":"새 할 일"}</h3><button onClick={onClose} style={closeS}>✕</button></div>
       <div style={{display:"flex",flexDirection:"column",gap:10}}>
@@ -776,68 +727,6 @@ function TodoForm({todo,onSave,onClose,onDelete}){
         <div style={{flex:1}}/><button onClick={onClose} style={{...btnS,background:"#F1F5F9",color:"#64748B",fontSize:12}}>취소</button>
         <button onClick={()=>{if(f.title.trim())onSave(f);}} style={{...btnS,background:"#1E293B",color:"#fff",fontSize:12,opacity:f.title.trim()?1:0.4}}>저장</button></div>
       {confirmDel&&<ConfirmDialog message={`"${todo.title}" 삭제?`} onConfirm={()=>onDelete(todo.id)} onCancel={()=>setConfirmDel(false)}/>}
-    </div></div>
-  );
-}
-
-// ─── Memo Form ───
-function MemoForm({memo,onSave,onClose,onDelete,onArchive}){
-  const[f,setF]=useState(memo||{id:uid(),title:"",date:TODAY,type:"free",content:"",attendees:"",agenda:"",decisions:"",actionItems:"",nextMeeting:"",tags:"",attachments:[],voiceNotes:[]});
-  const[confirmDel,setConfirmDel]=useState(false);const u=(k,v)=>setF(p=>({...p,[k]:v}));
-  const mt=MEMO_T[f.type]||MEMO_T.free;const fileRef=useRef(null);const camRef=useRef(null);const[recording,setRecording]=useState(false);
-  const handleFile=e=>{const files=Array.from(e.target.files||[]);const atts=files.map(f=>{const r={id:uid(),name:f.name,type:f.type.startsWith("image/")?"image":"file",size:f.size};if(r.type==="image")r.preview=URL.createObjectURL(f);return r;});u("attachments",[...(f.attachments||[]),...atts]);};
-  const handleCamera=e=>{const file=e.target.files?.[0];if(file)u("attachments",[...(f.attachments||[]),{id:uid(),name:`photo_${Date.now()}.jpg`,type:"image",preview:URL.createObjectURL(file)}]);};
-  const startRec=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(s);const ch=[];mr.ondataavailable=e=>ch.push(e.data);mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());u("voiceNotes",[...(f.voiceNotes||[]),{id:uid(),date:new Date().toLocaleString("ko-KR")}]);};mr.start();setRecording(true);setTimeout(()=>{if(mr.state==="recording"){mr.stop();setRecording(false);}},60000);window._rec=mr;}catch{}};
-  const stopRec=()=>{if(window._rec&&window._rec.state==="recording")window._rec.stop();setRecording(false);};
-  return(
-    <div style={modalOverlay} onClick={onClose}><div style={{...modalCont,maxHeight:"90vh",overflow:"auto"}} onClick={e=>e.stopPropagation()}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-        <h3 style={{margin:0,fontSize:17,fontWeight:700,color:"#1E293B"}}>{memo?"메모 수정":"새 메모"}</h3><button onClick={onClose} style={closeS}>✕</button></div>
-      <div style={{display:"flex",gap:4,marginBottom:12,flexWrap:"wrap"}}>
-        {Object.entries(MEMO_T).map(([k,v])=><button key={k} onClick={()=>u("type",k)}
-          style={{padding:"4px 8px",borderRadius:16,border:f.type===k?`2px solid ${v.color}`:"2px solid #E2E8F0",background:f.type===k?v.color+"18":"#fff",color:f.type===k?v.color:"#64748B",fontWeight:600,fontSize:10,cursor:"pointer"}}>
-          {v.icon} {v.label}</button>)}
-      </div>
-      <div style={{display:"flex",flexDirection:"column",gap:10}}>
-        <input value={f.title} onChange={e=>u("title",e.target.value)} placeholder={`${mt.icon} 제목 *`} style={inpS} autoFocus/>
-        <input type="date" value={f.date} onChange={e=>u("date",e.target.value)} style={inpS}/>
-        {f.type==="meeting"&&<>
-          <input value={f.attendees} onChange={e=>u("attendees",e.target.value)} placeholder="👥 참석자" style={inpS}/>
-          <textarea value={f.agenda} onChange={e=>u("agenda",e.target.value)} placeholder="📋 안건" rows={2} style={{...inpS,resize:"vertical"}}/>
-          <textarea value={f.decisions} onChange={e=>u("decisions",e.target.value)} placeholder="✅ 결정사항" rows={2} style={{...inpS,resize:"vertical"}}/>
-          <textarea value={f.actionItems} onChange={e=>u("actionItems",e.target.value)} placeholder="🎯 Action Items" rows={2} style={{...inpS,resize:"vertical"}}/>
-          <input value={f.nextMeeting} onChange={e=>u("nextMeeting",e.target.value)} placeholder="📅 다음 미팅" style={inpS}/></>}
-        {f.type==="idea"&&<><textarea value={f.content} onChange={e=>u("content",e.target.value)} placeholder="💡 아이디어..." rows={4} style={{...inpS,resize:"vertical"}}/>
-          <input value={f.tags} onChange={e=>u("tags",e.target.value)} placeholder="🏷️ 태그 (쉼표 구분)" style={inpS}/></>}
-        {f.type!=="meeting"&&f.type!=="idea"&&<textarea value={f.content} onChange={e=>u("content",e.target.value)}
-          placeholder={f.type==="diary"?"📔 오늘의 일기...":"📝 메모..."} rows={4} style={{...inpS,resize:"vertical"}}/>}
-        <div style={{background:"#F8FAFC",borderRadius:10,padding:10}}>
-          <div style={{fontSize:10,fontWeight:700,color:"#64748B",marginBottom:6}}>📎 첨부</div>
-          <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
-            <button onClick={()=>fileRef.current?.click()} style={attachBtnS}>📁 파일</button>
-            <input ref={fileRef} type="file" multiple accept="image/*,.pdf,.doc,.docx" onChange={handleFile} style={{display:"none"}}/>
-            <button onClick={()=>camRef.current?.click()} style={attachBtnS}>📷 사진</button>
-            <input ref={camRef} type="file" accept="image/*" capture="environment" onChange={handleCamera} style={{display:"none"}}/>
-            <button onClick={recording?stopRec:startRec} style={{...attachBtnS,border:recording?"2px solid #EF4444":"2px dashed #CBD5E1",background:recording?"#FEE2E2":"#fff",color:recording?"#DC2626":"#64748B"}}>
-              🎙️ {recording?"중지":"음성"}</button>
-          </div>
-          {(f.attachments?.length>0||f.voiceNotes?.length>0)&&<div style={{marginTop:6,display:"flex",flexDirection:"column",gap:3}}>
-            {f.attachments?.map((a,i)=><div key={a.id} style={{display:"flex",alignItems:"center",gap:4,background:"#fff",borderRadius:6,padding:"4px 6px"}}>
-              {a.type==="image"&&a.preview?<img src={a.preview} style={{width:24,height:24,borderRadius:4,objectFit:"cover"}} alt=""/>:<span>📄</span>}
-              <span style={{flex:1,fontSize:10,color:"#475569",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{a.name}</span>
-              <button onClick={()=>u("attachments",f.attachments.filter((_,j)=>j!==i))} style={{border:"none",background:"none",color:"#94A3B8",cursor:"pointer",fontSize:12,padding:0}}>✕</button></div>)}
-            {f.voiceNotes?.map((v,i)=><div key={v.id} style={{display:"flex",alignItems:"center",gap:4,background:"#fff",borderRadius:6,padding:"4px 6px"}}>
-              <span>🎙️</span><span style={{flex:1,fontSize:10,color:"#475569"}}>음성 ({v.date})</span>
-              <button onClick={()=>u("voiceNotes",f.voiceNotes.filter((_,j)=>j!==i))} style={{border:"none",background:"none",color:"#94A3B8",cursor:"pointer",fontSize:12,padding:0}}>✕</button></div>)}
-          </div>}
-        </div>
-      </div>
-      <div style={{display:"flex",gap:6,marginTop:14}}>
-        {memo&&<button onClick={()=>setConfirmDel(true)} style={{...btnS,background:"#FEE2E2",color:"#DC2626",fontSize:12}}>삭제</button>}
-        {memo&&onArchive&&<button onClick={()=>onArchive({...f})} title="완료 처리 → 보관함으로 이동" style={{...btnS,background:"#DCFCE7",color:"#15803D",fontSize:12}}>✅ 완료</button>}
-        <div style={{flex:1}}/><button onClick={onClose} style={{...btnS,background:"#F1F5F9",color:"#64748B",fontSize:12}}>취소</button>
-        <button onClick={()=>{if(f.title.trim())onSave(f);}} style={{...btnS,background:"#1E293B",color:"#fff",fontSize:12,opacity:f.title.trim()?1:0.4}}>저장</button></div>
-      {confirmDel&&<ConfirmDialog message={`"${memo.title}" 삭제?`} onConfirm={()=>onDelete(memo.id)} onCancel={()=>setConfirmDel(false)}/>}
     </div></div>
   );
 }
@@ -895,25 +784,25 @@ function RoutineTab({routines,onToggle,today,items,onUpdateItems}){
 
   return(<div>
     {/* Today Progress */}
-    <div style={{background:"linear-gradient(135deg,#0F172A,#1E3A5F)",borderRadius:16,padding:"16px 14px",marginBottom:12}}>
+    <div style={{background:"#0F172A",borderRadius:16,padding:"16px 14px",marginBottom:12}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-        <div><div style={{fontSize:10,fontWeight:700,color:"#94A3B8",letterSpacing:1.5}}>🔥 오늘의 루틴</div>
+        <div><div style={{fontSize:11,fontWeight:700,color:"#94A3B8",letterSpacing:1.5}}>🔥 오늘의 루틴</div>
           <div style={{fontSize:13,fontWeight:700,color:"#E2E8F0",marginTop:2}}>{(()=>{const d=new Date();return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS_KR[d.getDay()]})`})()}</div>
           <div style={{fontSize:22,fontWeight:900,color:"#fff",marginTop:2}}>{done}/{total} <span style={{fontSize:13,color:pct===100?"#4ADE80":"#FBBF24"}}>{pct}%</span></div></div>
         <div style={{textAlign:"center"}}>
           <div style={{fontSize:28,fontWeight:900,color:streak>0?"#F97316":"#475569"}}>{streak}</div>
-          <div style={{fontSize:9,color:"#94A3B8",fontWeight:600}}>연속일</div></div>
+          <div style={{fontSize:11,color:"#94A3B8",fontWeight:600}}>연속일</div></div>
       </div>
       <div style={{background:"rgba(255,255,255,0.1)",borderRadius:10,height:8,overflow:"hidden"}}>
-        <div style={{width:`${pct}%`,height:"100%",background:pct===100?"linear-gradient(90deg,#4ADE80,#22C55E)":"linear-gradient(90deg,#3B82F6,#8B5CF6)",borderRadius:10,transition:"width 0.5s"}}/>
+        <div style={{width:`${pct}%`,height:"100%",background:pct===100?"#4ADE80":"#3B82F6",borderRadius:10,transition:"width 0.5s"}}/>
       </div>
       {pct===100&&<div style={{textAlign:"center",marginTop:8,fontSize:12,color:"#4ADE80",fontWeight:700}}>🎉 오늘 루틴 완료!</div>}
     </div>
 
     {/* Edit toggle + Add button */}
     <div style={{display:"flex",justifyContent:"flex-end",gap:6,marginBottom:8}}>
-      <button onClick={()=>setEditing(!editing)} style={{border:"none",background:editing?"#1E293B":"#F1F5F9",color:editing?"#fff":"#64748B",borderRadius:8,padding:"5px 10px",fontSize:10,fontWeight:600,cursor:"pointer"}}>{editing?"✓ 완료":"✏️ 편집"}</button>
-      {editing&&<button onClick={openAdd} style={{border:"none",background:"#3B82F6",color:"#fff",borderRadius:8,padding:"5px 10px",fontSize:10,fontWeight:600,cursor:"pointer"}}>+ 추가</button>}
+      <button onClick={()=>setEditing(!editing)} style={{border:"none",background:editing?"#1E293B":"#F1F5F9",color:editing?"#fff":"#64748B",borderRadius:8,padding:"5px 10px",fontSize:11,fontWeight:600,cursor:"pointer"}}>{editing?"✓ 완료":"✏️ 편집"}</button>
+      {editing&&<button onClick={openAdd} style={{border:"none",background:"#3B82F6",color:"#fff",borderRadius:8,padding:"5px 10px",fontSize:11,fontWeight:600,cursor:"pointer"}}>+ 추가</button>}
     </div>
 
     {/* Edit Modal */}
@@ -952,13 +841,13 @@ function RoutineTab({routines,onToggle,today,items,onUpdateItems}){
             <span style={{fontSize:18,flexShrink:0}}>{r.icon}</span>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontSize:14,fontWeight:600,color:checked?"#16A34A":"#1E293B",textDecoration:checked?"line-through":"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.label}</div>
-              {sched&&<div style={{fontSize:10,fontWeight:700,color:"#D97706",marginTop:2}}>🔁 {sched}</div>}
+              {sched&&<div style={{fontSize:11,fontWeight:700,color:"#D97706",marginTop:2}}>🔁 {sched}</div>}
             </div>
-            {checked&&!editing&&<span style={{fontSize:10,color:"#22C55E",fontWeight:700}}>완료</span>}
+            {checked&&!editing&&<span style={{fontSize:11,color:"#22C55E",fontWeight:700}}>완료</span>}
           </div>
           {editing&&<div style={{display:"flex",flexDirection:"column",gap:2,flexShrink:0}}>
-            {idx>0&&<button onClick={()=>moveItem(idx,-1)} style={{border:"none",background:"#F1F5F9",borderRadius:4,width:24,height:20,cursor:"pointer",fontSize:10,color:"#64748B"}}>▲</button>}
-            {idx<ITEMS.length-1&&<button onClick={()=>moveItem(idx,1)} style={{border:"none",background:"#F1F5F9",borderRadius:4,width:24,height:20,cursor:"pointer",fontSize:10,color:"#64748B"}}>▼</button>}
+            {idx>0&&<button onClick={()=>moveItem(idx,-1)} style={{border:"none",background:"#F1F5F9",borderRadius:4,width:24,height:20,cursor:"pointer",fontSize:11,color:"#64748B"}}>▲</button>}
+            {idx<ITEMS.length-1&&<button onClick={()=>moveItem(idx,1)} style={{border:"none",background:"#F1F5F9",borderRadius:4,width:24,height:20,cursor:"pointer",fontSize:11,color:"#64748B"}}>▼</button>}
           </div>}
           {editing&&<button onClick={()=>openEdit(r)} style={{border:"none",background:"#EFF6FF",borderRadius:8,width:32,height:32,cursor:"pointer",fontSize:14,flexShrink:0,color:"#3B82F6"}}>✏️</button>}
         </div>);})}
@@ -993,9 +882,9 @@ function RoutineTab({routines,onToggle,today,items,onUpdateItems}){
         <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3}}>
           {stats._days.map(d=>{const rd=routines[d]||{};const act=ITEMS.filter(r=>routineActive(r,d));const cnt=act.filter(r=>rd[r.id]).length;const full=act.length>0&&cnt===act.length;const dp=pD(d);
             return(<div key={d} style={{textAlign:"center",padding:"4px 0",borderRadius:6,background:full?"#DCFCE7":cnt>0?"#FEF3C7":"#F1F5F9"}}>
-              <div style={{fontSize:8,color:"#94A3B8"}}>{DAYS_KR[dp.getDay()]}</div>
+              <div style={{fontSize:11,color:"#94A3B8"}}>{DAYS_KR[dp.getDay()]}</div>
               <div style={{fontSize:12,fontWeight:800,color:full?"#22C55E":cnt>0?"#F59E0B":"#CBD5E1"}}>{cnt}/{act.length}</div>
-              <div style={{fontSize:7,color:"#94A3B8"}}>{dp.getDate()}일</div>
+              <div style={{fontSize:11,color:"#94A3B8"}}>{dp.getDate()}일</div>
             </div>);})}
         </div>
       </div>}
@@ -1018,20 +907,20 @@ function NewsTab({onSave,isItemSaved,onShare}){
   useEffect(()=>{fetchNews();},[]);
   const filtered=news?news.filter(a=>(newsFilter==="all"||a.category===newsFilter)&&(newsRegion==="all"||a.region===newsRegion)):[];
   return(<div>
-    <div style={{background:"linear-gradient(135deg,#1E293B,#334155)",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
-      <div style={{fontSize:10,fontWeight:700,color:"#94A3B8",letterSpacing:1.5}}>📰 오늘의 기사</div>
+    <div style={{background:"#1E293B",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
+      <div style={{fontSize:11,fontWeight:700,color:"#94A3B8",letterSpacing:1.5}}>📰 오늘의 기사</div>
       <div style={{fontSize:14,fontWeight:700,color:"#F1F5F9",marginTop:2}}>{todayStr}</div>
-      <div style={{fontSize:10,color:"#64748B",marginTop:2}}>바이오 · 제약 · 의료 · AI 분야</div>
+      <div style={{fontSize:11,color:"#64748B",marginTop:2}}>바이오 · 제약 · 의료 · AI 분야</div>
     </div>
     <div style={{display:"flex",gap:4,marginBottom:8,flexWrap:"wrap"}}>
       {[["all","전체"],["bio","바이오"],["pharma","제약"],["medical","의료"],["ai","AI"]].map(([k,l])=>
-        <button key={k} onClick={()=>setNewsFilter(k)} style={{padding:"4px 10px",borderRadius:16,border:newsFilter===k?"2px solid #1E293B":"2px solid #E2E8F0",background:newsFilter===k?"#1E293B":"#fff",color:newsFilter===k?"#fff":"#64748B",fontWeight:600,fontSize:10,cursor:"pointer"}}>{l}</button>)}
+        <button key={k} onClick={()=>setNewsFilter(k)} style={{padding:"4px 10px",borderRadius:16,border:newsFilter===k?"2px solid #1E293B":"2px solid #E2E8F0",background:newsFilter===k?"#1E293B":"#fff",color:newsFilter===k?"#fff":"#64748B",fontWeight:600,fontSize:11,cursor:"pointer"}}>{l}</button>)}
     </div>
     <div style={{display:"flex",gap:4,marginBottom:10}}>
       {[["all","전체"],["kr","🇰🇷 국내"],["intl","🌍 해외"]].map(([k,l])=>
-        <button key={k} onClick={()=>setNewsRegion(k)} style={{padding:"4px 10px",borderRadius:16,border:newsRegion===k?"2px solid #3B82F6":"2px solid #E2E8F0",background:newsRegion===k?"#EFF6FF":"#fff",color:newsRegion===k?"#2563EB":"#64748B",fontWeight:600,fontSize:10,cursor:"pointer"}}>{l}</button>)}
+        <button key={k} onClick={()=>setNewsRegion(k)} style={{padding:"4px 10px",borderRadius:16,border:newsRegion===k?"2px solid #3B82F6":"2px solid #E2E8F0",background:newsRegion===k?"#EFF6FF":"#fff",color:newsRegion===k?"#2563EB":"#64748B",fontWeight:600,fontSize:11,cursor:"pointer"}}>{l}</button>)}
       <div style={{flex:1}}/>
-      <button onClick={fetchNews} style={{padding:"4px 10px",borderRadius:16,border:"2px solid #E2E8F0",background:"#fff",color:"#64748B",fontWeight:600,fontSize:10,cursor:"pointer"}}>🔄</button>
+      <button onClick={fetchNews} style={{padding:"4px 10px",borderRadius:16,border:"2px solid #E2E8F0",background:"#fff",color:"#64748B",fontWeight:600,fontSize:11,cursor:"pointer"}}>🔄</button>
     </div>
     {newsLoading?<div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}><div style={{fontSize:28}}>📰</div><div style={{fontSize:13,marginTop:4}}>기사 로딩 중...</div></div>
     :!news?<div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}><div style={{fontSize:28}}>📰</div><div style={{fontSize:13,marginTop:4}}>기사를 불러올 수 없습니다</div><div style={{fontSize:11,marginTop:4,color:"#CBD5E1"}}>api/news.js 배포가 필요합니다</div></div>
@@ -1040,21 +929,21 @@ function NewsTab({onSave,isItemSaved,onShare}){
       {filtered.map((a,i)=>{const saved=isItemSaved(a.link);return(
         <div key={i} style={{background:"#fff",borderRadius:12,padding:"12px 14px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)",transition:"transform 0.15s"}}>
           <div style={{display:"flex",gap:6,marginBottom:6,flexWrap:"wrap",alignItems:"center"}}>
-            <span style={{fontSize:9,padding:"1px 6px",borderRadius:4,fontWeight:700,
+            <span style={{fontSize:11,padding:"1px 6px",borderRadius:4,fontWeight:700,
               background:a.category==="bio"?"#DCFCE7":a.category==="pharma"?"#DBEAFE":a.category==="medical"?"#FEF3C7":"#F3E8FF",
               color:a.category==="bio"?"#16A34A":a.category==="pharma"?"#2563EB":a.category==="medical"?"#D97706":"#7C3AED"
             }}>{a.category==="bio"?"바이오":a.category==="pharma"?"제약":a.category==="medical"?"의료":"AI"}</span>
-            <span style={{fontSize:9,padding:"1px 6px",borderRadius:4,fontWeight:600,background:a.region==="kr"?"#FFF1F2":"#F0F9FF",color:a.region==="kr"?"#E11D48":"#0369A1"}}>{a.region==="kr"?"🇰🇷 국내":"🌍 해외"}</span>
-            {a.source&&<span style={{fontSize:9,color:"#94A3B8"}}>{a.source}</span>}
+            <span style={{fontSize:11,padding:"1px 6px",borderRadius:4,fontWeight:600,background:a.region==="kr"?"#FFF1F2":"#F0F9FF",color:a.region==="kr"?"#E11D48":"#0369A1"}}>{a.region==="kr"?"🇰🇷 국내":"🌍 해외"}</span>
+            {a.source&&<span style={{fontSize:11,color:"#94A3B8"}}>{a.source}</span>}
             <div style={{flex:1}}/>
             <button onClick={()=>onSave({...a,type:"news"})} style={{border:"none",background:"none",cursor:"pointer",fontSize:14,padding:0,color:saved?"#F59E0B":"#CBD5E1"}}>{saved?"★":"☆"}</button>
-            <button onClick={()=>onShare(a.link,a.title)} style={{border:"none",background:"none",cursor:"pointer",fontSize:12,padding:0,color:"#94A3B8"}}>📤</button>
+            <button onClick={()=>onShare(a.link,a.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:16,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>📤</button>
           </div>
           <a href={a.link} target="_blank" rel="noopener noreferrer" style={{textDecoration:"none"}}>
             <div style={{fontSize:14,fontWeight:700,color:"#1E293B",lineHeight:1.5,marginBottom:4,wordBreak:"keep-all"}}>{a.title}</div>
             {a.description&&<div style={{fontSize:12,color:"#64748B",lineHeight:1.5,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{a.description}</div>}
           </a>
-          <div style={{fontSize:10,color:"#94A3B8",marginTop:6}}>{a.pubDate||""}</div>
+          <div style={{fontSize:11,color:"#94A3B8",marginTop:6}}>{a.pubDate||""}</div>
         </div>);})}
     </div>}
   </div>);
@@ -1085,13 +974,13 @@ function PubMedTab({onSave,isItemSaved,onShare}){
   };
   useEffect(()=>{searchPubMed("drug discovery AI");},[]);
   return(<div>
-    <div style={{background:"linear-gradient(135deg,#064E3B,#065F46)",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
-      <div style={{fontSize:10,fontWeight:700,color:"#6EE7B7",letterSpacing:1.5}}>🔬 최신 논문</div>
+    <div style={{background:"#064E3B",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
+      <div style={{fontSize:11,fontWeight:700,color:"#6EE7B7",letterSpacing:1.5}}>🔬 최신 논문</div>
       <div style={{fontSize:14,fontWeight:700,color:"#F1F5F9",marginTop:2}}>{todayStr}</div>
-      <div style={{fontSize:10,color:"#A7F3D0",marginTop:2}}>최근 7일 내 출판 논문</div>
+      <div style={{fontSize:11,color:"#A7F3D0",marginTop:2}}>최근 7일 내 출판 논문</div>
     </div>
     <div style={{display:"flex",gap:4,marginBottom:10,flexWrap:"wrap"}}>
-      {queries.map(q=><button key={q} onClick={()=>searchPubMed(q)} style={{padding:"4px 8px",borderRadius:16,border:pmQuery===q?"2px solid #059669":"2px solid #E2E8F0",background:pmQuery===q?"#ECFDF5":"#fff",color:pmQuery===q?"#059669":"#64748B",fontWeight:600,fontSize:9,cursor:"pointer",whiteSpace:"nowrap"}}>{q}</button>)}
+      {queries.map(q=><button key={q} onClick={()=>searchPubMed(q)} style={{padding:"4px 8px",borderRadius:16,border:pmQuery===q?"2px solid #059669":"2px solid #E2E8F0",background:pmQuery===q?"#ECFDF5":"#fff",color:pmQuery===q?"#059669":"#64748B",fontWeight:600,fontSize:11,cursor:"pointer",whiteSpace:"nowrap"}}>{q}</button>)}
     </div>
     {pmLoading?<div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}><div style={{fontSize:28}}>🔬</div><div style={{fontSize:13,marginTop:4}}>논문 검색 중...</div></div>
     :papers.length===0?<div style={{textAlign:"center",padding:"30px 0",color:"#94A3B8"}}>검색 결과가 없습니다</div>
@@ -1103,14 +992,14 @@ function PubMedTab({onSave,isItemSaved,onShare}){
               <div style={{fontSize:13,fontWeight:700,color:"#1E293B",lineHeight:1.5,marginBottom:4,wordBreak:"keep-all"}}>{p.title}</div>
               <div style={{fontSize:11,color:"#64748B",marginBottom:2}}>{p.authors}{p.authors?"...":""}</div>
               <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-                <span style={{fontSize:10,color:"#059669",fontWeight:600}}>{p.journal}</span>
-                <span style={{fontSize:10,color:"#94A3B8"}}>{p.date}</span>
-                <span style={{fontSize:9,background:"#ECFDF5",color:"#059669",padding:"1px 5px",borderRadius:4,fontWeight:600}}>PMID:{p.pmid}</span>
+                <span style={{fontSize:11,color:"#059669",fontWeight:600}}>{p.journal}</span>
+                <span style={{fontSize:11,color:"#94A3B8"}}>{p.date}</span>
+                <span style={{fontSize:11,background:"#ECFDF5",color:"#059669",padding:"1px 5px",borderRadius:4,fontWeight:600}}>PMID:{p.pmid}</span>
               </div>
             </a>
             <div style={{display:"flex",flexDirection:"column",gap:4,flexShrink:0}}>
               <button onClick={()=>onSave({...p,type:"pubmed",category:"pubmed",region:"intl"})} style={{border:"none",background:"none",cursor:"pointer",fontSize:14,padding:0,color:saved?"#F59E0B":"#CBD5E1"}}>{saved?"★":"☆"}</button>
-              <button onClick={()=>onShare(p.link,p.title)} style={{border:"none",background:"none",cursor:"pointer",fontSize:12,padding:0,color:"#94A3B8"}}>📤</button>
+              <button onClick={()=>onShare(p.link,p.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:16,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>📤</button>
             </div>
           </div>
         </div>);})}
@@ -1123,13 +1012,13 @@ function ScrapTab({items,onRemove,onShare}){
   const[filter,setFilter]=useState("all");
   const filtered=items.filter(s=>filter==="all"||s.type===filter);
   return(<div>
-    <div style={{background:"linear-gradient(135deg,#78350F,#92400E)",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
-      <div style={{fontSize:10,fontWeight:700,color:"#FDE68A",letterSpacing:1.5}}>📌 내 스크랩</div>
+    <div style={{background:"#78350F",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
+      <div style={{fontSize:11,fontWeight:700,color:"#FDE68A",letterSpacing:1.5}}>📌 내 스크랩</div>
       <div style={{fontSize:22,fontWeight:900,color:"#fff",marginTop:2}}>{items.length}<span style={{fontSize:13,color:"#FDE68A",marginLeft:6}}>건 저장됨</span></div>
     </div>
     <div style={{display:"flex",gap:4,marginBottom:10}}>
       {[["all",`전체 (${items.length})`],["news",`📰 기사 (${items.filter(s=>s.type==="news").length})`],["pubmed",`🔬 논문 (${items.filter(s=>s.type==="pubmed").length})`]].map(([k,l])=>
-        <button key={k} onClick={()=>setFilter(k)} style={{padding:"5px 10px",borderRadius:16,border:filter===k?"2px solid #92400E":"2px solid #E2E8F0",background:filter===k?"#FEF3C7":"#fff",color:filter===k?"#92400E":"#64748B",fontWeight:600,fontSize:10,cursor:"pointer"}}>{l}</button>)}
+        <button key={k} onClick={()=>setFilter(k)} style={{padding:"5px 10px",borderRadius:16,border:filter===k?"2px solid #92400E":"2px solid #E2E8F0",background:filter===k?"#FEF3C7":"#fff",color:filter===k?"#92400E":"#64748B",fontWeight:600,fontSize:11,cursor:"pointer"}}>{l}</button>)}
     </div>
     {filtered.length===0?<div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}><div style={{fontSize:28}}>📌</div><div style={{fontSize:13,marginTop:4}}>저장한 항목이 없습니다</div><div style={{fontSize:11,marginTop:4,color:"#CBD5E1"}}>기사나 논문에서 ☆를 눌러 저장하세요</div></div>
     :<div style={{display:"flex",flexDirection:"column",gap:6}}>
@@ -1138,20 +1027,20 @@ function ScrapTab({items,onRemove,onShare}){
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
             <a href={s.link} target="_blank" rel="noopener noreferrer" style={{textDecoration:"none",flex:1,minWidth:0}}>
               <div style={{display:"flex",gap:4,marginBottom:4,flexWrap:"wrap"}}>
-                <span style={{fontSize:9,padding:"1px 5px",borderRadius:4,fontWeight:700,background:s.type==="pubmed"?"#ECFDF5":"#EFF6FF",color:s.type==="pubmed"?"#059669":"#2563EB"}}>{s.type==="pubmed"?"🔬 논문":"📰 기사"}</span>
-                {s.category&&s.category!=="pubmed"&&<span style={{fontSize:9,padding:"1px 5px",borderRadius:4,fontWeight:600,background:"#F8FAFC",color:"#64748B"}}>{s.category==="bio"?"바이오":s.category==="pharma"?"제약":s.category==="medical"?"의료":s.category==="ai"?"AI":s.category}</span>}
-                {s.region&&<span style={{fontSize:9,color:"#94A3B8"}}>{s.region==="kr"?"🇰🇷":"🌍"}</span>}
+                <span style={{fontSize:11,padding:"1px 5px",borderRadius:4,fontWeight:700,background:s.type==="pubmed"?"#ECFDF5":"#EFF6FF",color:s.type==="pubmed"?"#059669":"#2563EB"}}>{s.type==="pubmed"?"🔬 논문":"📰 기사"}</span>
+                {s.category&&s.category!=="pubmed"&&<span style={{fontSize:11,padding:"1px 5px",borderRadius:4,fontWeight:600,background:"#F8FAFC",color:"#64748B"}}>{s.category==="bio"?"바이오":s.category==="pharma"?"제약":s.category==="medical"?"의료":s.category==="ai"?"AI":s.category}</span>}
+                {s.region&&<span style={{fontSize:11,color:"#94A3B8"}}>{s.region==="kr"?"🇰🇷":"🌍"}</span>}
               </div>
               <div style={{fontSize:13,fontWeight:700,color:"#1E293B",lineHeight:1.5,wordBreak:"keep-all"}}>{s.title}</div>
-              {s.journal&&<div style={{fontSize:10,color:"#059669",marginTop:2}}>{s.journal} · {s.date}</div>}
-              {s.source&&<div style={{fontSize:10,color:"#64748B",marginTop:2}}>{s.source}</div>}
+              {s.journal&&<div style={{fontSize:11,color:"#059669",marginTop:2}}>{s.journal} · {s.date}</div>}
+              {s.source&&<div style={{fontSize:11,color:"#64748B",marginTop:2}}>{s.source}</div>}
             </a>
             <div style={{display:"flex",flexDirection:"column",gap:4,flexShrink:0}}>
-              <button onClick={()=>onShare(s.link,s.title)} style={{border:"none",background:"none",cursor:"pointer",fontSize:12,padding:0,color:"#94A3B8"}}>📤</button>
+              <button onClick={()=>onShare(s.link,s.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:16,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>📤</button>
               <button onClick={()=>onRemove(s)} style={{border:"none",background:"none",cursor:"pointer",fontSize:12,padding:0,color:"#EF4444"}}>🗑</button>
             </div>
           </div>
-          <div style={{fontSize:9,color:"#CBD5E1",marginTop:4}}>저장: {s.savedDate?new Date(s.savedDate).toLocaleDateString("ko-KR"):""}</div>
+          <div style={{fontSize:11,color:"#CBD5E1",marginTop:4}}>저장: {s.savedDate?new Date(s.savedDate).toLocaleDateString("ko-KR"):""}</div>
         </div>))}
     </div>}
   </div>);
@@ -1159,21 +1048,25 @@ function ScrapTab({items,onRemove,onShare}){
 
 // ═══════ MAIN APP ═══════
 function BizPlanner(){
-  const[events,setEvents]=useState([]);const[todos,setTodos]=useState([]);const[memos,setMemos]=useState([]);const[contacts,setContacts]=useState([]);
+  const[events,setEvents]=useState([]);const[todos,setTodos]=useState([]);
   const[loading,setLoading]=useState(true);const[tab,setTab]=useState("routine");
   const[curDate,setCurDate]=useState(new Date());const[selDate,setSelDate]=useState(TODAY);
-  const[showEF,setShowEF]=useState(false);const[showTF,setShowTF]=useState(false);const[showMF,setShowMF]=useState(false);const[showCF,setShowCF]=useState(false);
-  const[editEv,setEditEv]=useState(null);const[editTd,setEditTd]=useState(null);const[editMe,setEditMe]=useState(null);const[editCo,setEditCo]=useState(null);
+  const[showEF,setShowEF]=useState(false);const[showTF,setShowTF]=useState(false);
+  const[editEv,setEditEv]=useState(null);const[editTd,setEditTd]=useState(null);
   const[shareItem,setShareItem]=useState(null);const[showSettings,setShowSettings]=useState(false);
   const cloudOkRef=useRef(false); // SAFETY: only allow cloud writes after successful cloud load
-  const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[memoFilt,setMemoFilt]=useState("all");const[memoView,setMemoView]=useState("active");const[archQ,setArchQ]=useState("");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
-  const[todoSort,setTodoSort]=useState("priority");const[syncSt,setSyncSt]=useState("idle");const[globalSearch,setGlobalSearch]=useState(false);
-  const[doorayStatus,setDoorayStatus]=useState(null);const[lastSync,setLastSync]=useState(null);
+  const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
+  const[todoSort,setTodoSort]=useState("priority");const[globalSearch,setGlobalSearch]=useState(false);
+  const[dEvents,setDEvents]=useState(()=>ld("bp-dooray-events",[]));
+  const[dooray,setDooray]=useState(()=>({st:"idle",error:"",at:ld("bp-dooray-at",null),calendars:[]}));
+  const doorayRun=useRef({busy:false,last:0});
+  const[toast,setToast]=useState("");
+  const[city,setCity]=useState(()=>{const c=ld("bp-weather-city","서울");return CITIES[c]?c:"서울";});
+  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(""),6000);return()=>clearTimeout(t);},[toast]);
   const[checkedEvs,setCheckedEvs]=useState(()=>{try{return JSON.parse(localStorage.getItem("bp-checked-evs")||"[]");}catch{return[];}});
   const[showChecked,setShowChecked]=useState(false);
   const[routines,setRoutines]=useState(()=>ld("bp-routines",{}));
   const[savedItems,setSavedItems]=useState(()=>ld("bp-saved",[]));
-  const[memoArchive,setMemoArchive]=useState(()=>ld("bp-memo-archive",[]));
   const[todoArchive,setTodoArchive]=useState(()=>ld("bp-todo-archive",[]));
   const[routineItems,setRoutineItems]=useState(()=>withWeekly(ld("bp-routine-items",DEFAULT_ROUTINES)));
   // ─── Auth State ───
@@ -1181,7 +1074,6 @@ function BizPlanner(){
   const[authLoading,setAuthLoading]=useState(!!fbAuth);
   const[skipLogin,setSkipLogin]=useState(()=>!!localStorage.getItem("bp-skip-login"));
   const[cloudSt,setCloudSt]=useState("idle"); // idle, syncing, synced, error
-  const syncRef=useRef(null);
 
   // ─── Auth Listener ───
   const[loginPending,setLoginPending]=useState(false);
@@ -1240,83 +1132,45 @@ function BizPlanner(){
     cloudOkRef.current=false; // prevent any pending saves
     setSkipLogin(false);localStorage.removeItem("bp-skip-login");
     // Clear all state so next user gets fresh data
-    setEvents([]);setTodos([]);setMemos([]);setContacts([]);setRoutines({});setSavedItems([]);setRoutineItems(DEFAULT_ROUTINES);setMemoArchive([]);setTodoArchive([]);
+    setEvents([]);setTodos([]);setRoutines({});setSavedItems([]);setRoutineItems(DEFAULT_ROUTINES);setTodoArchive([]);
     // Clear localStorage for this session
-    ["bp-events","bp-todos","bp-memos","bp-contacts","bp-routines","bp-saved","bp-routine-items","bp-memo-archive","bp-todo-archive"].forEach(k=>localStorage.removeItem(k));
+    ["bp-events","bp-todos","bp-memos","bp-contacts","bp-routines","bp-saved","bp-routine-items","bp-memo-archive","bp-todo-archive","bp-dooray-events","bp-dooray-at","bp-dooray-extra"].forEach(k=>localStorage.removeItem(k));setDEvents([]);
     setCloudSt("idle");setLoading(true);
   };
 
-  // ─── Dooray Sync ───
-  const syncDooray = useCallback(async (currentLocalEvents)=>{
-    try {
-      setSyncSt("syncing");
-      const now = new Date();
-      const from = fmt(now); // today
-      const to = fmt(new Date(now.getFullYear(), now.getMonth()+2, 0)); // ~2 months ahead
-      const data = await doorayFetch("list",{from,to,size:200});
-      if(!data || !data.events) { setSyncSt("error"); return currentLocalEvents; }
-      
-      // Also get status
-      const status = await doorayFetch("status");
-      if(status) setDoorayStatus(status);
-      
-      // Merge: keep local events + past dooray events, replace current/future dooray events
-      const localOnly = (currentLocalEvents||[]).filter(e=>e.source!=="dooray");
-      const pastDooray = (currentLocalEvents||[]).filter(e=>e.source==="dooray" && e.date < from);
-      const doorayEvs = data.events.map(de=>({
-        ...de,
-        source:"dooray",
-        alarm:-1,
-        priority: de.priority || "medium",
-        category: de.category || "meeting",
-      }));
-      
-      const merged = [...localOnly, ...pastDooray, ...doorayEvs];
-      sv("bp-events", merged);
-      setEvents(merged);
-      setSyncSt("synced");
-      setLastSync(new Date());
-      console.log(`✅ Dooray sync: ${doorayEvs.length} events (pages:${data.pages||1})`);
-      return merged;
-    } catch(e) {
-      console.error("Dooray sync error:",e);
-      setSyncSt("error");
-      return currentLocalEvents;
-    }
+  // ─── Dooray 동기화 ───
+  // 지난달 1일부터 석 달 뒤 말일까지를 통째로 받아 그 구간을 교체한다. 그보다 오래된 캐시는 남긴다.
+  const syncDooray=useCallback(async()=>{
+    const run=doorayRun.current;
+    if(run.busy)return;
+    run.busy=true;run.last=Date.now();
+    setDooray(p=>({...p,st:"syncing"}));
+    const now=new Date();
+    const from=fmt(new Date(now.getFullYear(),now.getMonth()-1,1));
+    const to=fmt(new Date(now.getFullYear(),now.getMonth()+4,0));
+    const r=await doorayCall("list",{params:{from,to}});
+    run.busy=false;
+    if(!r.ok){setDooray(p=>({...p,st:r.code==="login"?"login":"error",error:r.error}));return;}
+    const extra=ld("bp-dooray-extra",{});
+    const fresh=(r.events||[]).map(e=>({...e,alarm:-1,...(extra[e.doorayId]||{})}));
+    const older=ld("bp-dooray-events",[]).filter(e=>(e.endDate||e.date)<from);
+    const next=[...older,...fresh];
+    sv("bp-dooray-events",next);setDEvents(next);
+    const at=new Date().toISOString();sv("bp-dooray-at",at);
+    setDooray({st:"synced",error:"",at,calendars:r.calendars||[]});
   },[]);
-
-  // ─── Push to Dooray ───
-  const pushToDooray = useCallback(async (ev, action="create")=>{
-    try {
-      if(action==="create"){
-        const result = await doorayPost("create",{
-          title: ev.title,
-          date: ev.date,
-          endDate: ev.endDate || ev.date,
-          time: ev.time || "09:00",
-          endTime: ev.endTime || "10:00",
-          location: ev.location || "",
-          memo: ev.memo || "",
-          attendees: ev.attendees || ""
-        });
-        return result;
-      } else if(action==="update" && ev.doorayId){
-        return await doorayPost("update",{
-          doorayId: ev.doorayId,
-          title: ev.title,
-          date: ev.date,
-          endDate: ev.endDate || ev.date,
-          time: ev.time || "09:00",
-          endTime: ev.endTime || "10:00",
-          location: ev.location || "",
-          memo: ev.memo || "",
-        });
-      } else if(action==="delete" && ev.doorayId){
-        return await doorayFetch("delete",{doorayId: ev.doorayId});
-      }
-    } catch(e){ console.error("Push to Dooray error:",e); }
-    return null;
-  },[]);
+  // 로그인 직후, 화면으로 돌아왔을 때(1분 이상 지났으면), 그리고 5분마다 동기화한다.
+  useEffect(()=>{
+    if(authLoading)return;
+    if(!user){setDooray(p=>({...p,st:"login",error:""}));return;}
+    syncDooray();
+    const again=()=>{if(!document.hidden&&Date.now()-doorayRun.current.last>60000)syncDooray();};
+    document.addEventListener("visibilitychange",again);window.addEventListener("focus",again);
+    const t=setInterval(again,300000);
+    return()=>{document.removeEventListener("visibilitychange",again);window.removeEventListener("focus",again);clearInterval(t);};
+  },[user,authLoading,syncDooray]);
+  // 예전 버전이 bp-events 에 섞어 둔 두레이 일정을 한 번 걷어낸다 (지금은 bp-dooray-events 에 따로 둔다).
+  useEffect(()=>{const e=ld("bp-events",[]);if(e.some(x=>x.source==="dooray"))sv("bp-events",e.filter(x=>x.source!=="dooray"));},[]);
 
   // ─── Init: load local + cloud + Dooray ───
   useEffect(()=>{
@@ -1332,50 +1186,50 @@ function BizPlanner(){
           const ce=cloud['bp-events']||[],ct=cloud['bp-todos']||[],cm=cloud['bp-memos']||[],cc=cloud['bp-contacts']||[],cr=cloud['bp-routines']||{},cs=cloud['bp-saved']||[],ci=withWeekly(cloud['bp-routine-items']||DEFAULT_ROUTINES),ca=cloud['bp-memo-archive']||[],cta=cloud['bp-todo-archive']||[];
           setEvents(ce);sv('bp-events',ce);
           setTodos(ct);sv('bp-todos',ct);
-          setMemos(cm);sv('bp-memos',cm);
-          setContacts(cc);sv('bp-contacts',cc);
+          sv('bp-memos',cm);
+          sv('bp-contacts',cc);
           setRoutines(cr);sv('bp-routines',cr);
           setSavedItems(cs);sv('bp-saved',cs);
-          setMemoArchive(ca);sv('bp-memo-archive',ca);
+          sv('bp-memo-archive',ca);
           setTodoArchive(cta);sv('bp-todo-archive',cta);
           setRoutineItems(ci);sv('bp-routine-items',ci);
           cloudOkRef.current=true;
           if(ci!==cloud['bp-routine-items'])cloudSaveAll(user.uid,{'bp-routine-items':ci}).catch(()=>{}); // persist weekly-routine migration
           setCloudSt("synced");
           setLoading(false);
-          syncDooray(ce);
+          
         } else if(cloud===null){
           // No cloud doc at all → truly first login, upload local data
           const e=ld('bp-events',[]),t=ld('bp-todos',[]),m=ld('bp-memos',[]),c=ld('bp-contacts',[]),rr=ld('bp-routines',{}),ss=ld('bp-saved',[]),ri=withWeekly(ld('bp-routine-items',DEFAULT_ROUTINES)),ma=ld('bp-memo-archive',[]),ta=ld('bp-todo-archive',[]);
-          setEvents(e);setTodos(t);setMemos(m);setContacts(c);setRoutines(rr);setSavedItems(ss);setRoutineItems(ri);setMemoArchive(ma);setTodoArchive(ta);setLoading(false);
+          setEvents(e);setTodos(t);setRoutines(rr);setSavedItems(ss);setRoutineItems(ri);setTodoArchive(ta);setLoading(false);
           // Only upload if there's actual data
           if(e.length||t.length||m.length||c.length){
             cloudSaveAll(user.uid,{'bp-events':e.filter(ev=>ev.source!=='dooray'),'bp-todos':t,'bp-memos':m,'bp-contacts':c,'bp-routines':rr,'bp-saved':ss,'bp-routine-items':ri,'bp-memo-archive':ma,'bp-todo-archive':ta});
           }
           cloudOkRef.current=true;
           setCloudSt("synced");
-          syncDooray(e);
+          
         } else {
           // Cloud doc exists but might be empty → still load, allow writes
           const ce=cloud['bp-events']||[],ct=cloud['bp-todos']||[],cm=cloud['bp-memos']||[],cc=cloud['bp-contacts']||[],cr=cloud['bp-routines']||{},cs=cloud['bp-saved']||[],ci=withWeekly(cloud['bp-routine-items']||DEFAULT_ROUTINES),ca=cloud['bp-memo-archive']||[],cta=cloud['bp-todo-archive']||[];
-          setEvents(ce);sv('bp-events',ce);setTodos(ct);sv('bp-todos',ct);setMemos(cm);sv('bp-memos',cm);setContacts(cc);sv('bp-contacts',cc);setRoutines(cr);sv('bp-routines',cr);setSavedItems(cs);sv('bp-saved',cs);setRoutineItems(ci);sv('bp-routine-items',ci);setMemoArchive(ca);sv('bp-memo-archive',ca);setTodoArchive(cta);sv('bp-todo-archive',cta);
+          setEvents(ce);sv('bp-events',ce);setTodos(ct);sv('bp-todos',ct);sv('bp-memos',cm);sv('bp-contacts',cc);setRoutines(cr);sv('bp-routines',cr);setSavedItems(cs);sv('bp-saved',cs);setRoutineItems(ci);sv('bp-routine-items',ci);sv('bp-memo-archive',ca);setTodoArchive(cta);sv('bp-todo-archive',cta);
           cloudOkRef.current=true;
-          setCloudSt("synced");setLoading(false);syncDooray(ce);
+          setCloudSt("synced");setLoading(false);
         }
       }).catch((err)=>{
         console.error("Cloud load failed:",err);
         // Cloud error → load local BUT DO NOT allow cloud writes (prevent overwrite!)
         const e=ld('bp-events',[]),t=ld('bp-todos',[]),m=ld('bp-memos',[]),c=ld('bp-contacts',[]),rr2=ld('bp-routines',{}),ss2=ld('bp-saved',[]),ri2=withWeekly(ld('bp-routine-items',DEFAULT_ROUTINES)),ma2=ld('bp-memo-archive',[]),ta2=ld('bp-todo-archive',[]);
-        setEvents(e);setTodos(t);setMemos(m);setContacts(c);setRoutines(rr2);setSavedItems(ss2);setRoutineItems(ri2);setMemoArchive(ma2);setTodoArchive(ta2);setLoading(false);
+        setEvents(e);setTodos(t);setRoutines(rr2);setSavedItems(ss2);setRoutineItems(ri2);setTodoArchive(ta2);setLoading(false);
         cloudOkRef.current=false; // SAFETY: do NOT write to cloud
         setCloudSt("error");
-        syncDooray(e);
+        
       });
     } else {
       // Not logged in → local only
       const e=ld('bp-events',[]),t=ld('bp-todos',[]),m=ld('bp-memos',[]),c=ld('bp-contacts',[]),rr3=ld('bp-routines',{}),ss3=ld('bp-saved',[]),ri3=withWeekly(ld('bp-routine-items',DEFAULT_ROUTINES)),ma3=ld('bp-memo-archive',[]),ta3=ld('bp-todo-archive',[]);
-      setEvents(e);setTodos(t);setMemos(m);setContacts(c);setRoutines(rr3);setSavedItems(ss3);setRoutineItems(ri3);setMemoArchive(ma3);setTodoArchive(ta3);setLoading(false);
-      syncDooray(e);
+      setEvents(e);setTodos(t);setRoutines(rr3);setSavedItems(ss3);setRoutineItems(ri3);setTodoArchive(ta3);setLoading(false);
+      
     }
   },[user,authLoading]);
 
@@ -1388,14 +1242,14 @@ function BizPlanner(){
       if(cloud){
         if(cloud['bp-events']){const d=cloud['bp-events'];setEvents(d);sv('bp-events',d);}
         if(cloud['bp-todos']){const d=cloud['bp-todos'];setTodos(d);sv('bp-todos',d);}
-        if(cloud['bp-memos']){const d=cloud['bp-memos'];setMemos(d);sv('bp-memos',d);}
-        if(cloud['bp-contacts']){const d=cloud['bp-contacts'];setContacts(d);sv('bp-contacts',d);}
+        if(cloud['bp-memos']){const d=cloud['bp-memos'];sv('bp-memos',d);}
+        if(cloud['bp-contacts']){const d=cloud['bp-contacts'];sv('bp-contacts',d);}
         if(cloud['bp-routines']){const d=cloud['bp-routines'];setRoutines(d);sv('bp-routines',d);}
         if(cloud['bp-saved']){const d=cloud['bp-saved'];setSavedItems(d);sv('bp-saved',d);}
-        if(cloud['bp-memo-archive']){const d=cloud['bp-memo-archive'];setMemoArchive(d);sv('bp-memo-archive',d);}
+        if(cloud['bp-memo-archive']){const d=cloud['bp-memo-archive'];sv('bp-memo-archive',d);}
         if(cloud['bp-todo-archive']){const d=cloud['bp-todo-archive'];setTodoArchive(d);sv('bp-todo-archive',d);}
         if(cloud['bp-routine-items']){const d=cloud['bp-routine-items'];setRoutineItems(d);sv('bp-routine-items',d);}
-        syncDooray(cloud['bp-events']||[]);
+        
       }
       setCloudSt("synced");
     };
@@ -1403,19 +1257,10 @@ function BizPlanner(){
     // Also sync every 30s
     const t=setInterval(handler,30000);
     return()=>{window.removeEventListener('focus',handler);clearInterval(t);};
-  },[user,syncDooray]);
-
-  // ─── Periodic sync (every 60s) ───
-  useEffect(()=>{
-    syncRef.current = setInterval(async()=>{
-      const e = ld("bp-events",[]);
-      await syncDooray(e);
-    }, 60000);
-    return()=>clearInterval(syncRef.current);
-  },[syncDooray]);
+  },[user]);
 
   // ─── Local storage sync (8s) ───
-  useEffect(()=>{const t=setInterval(()=>{const e=ld("bp-events",[]),t2=ld("bp-todos",[]),m=ld("bp-memos",[]),c=ld("bp-contacts",[]),ma=ld("bp-memo-archive",[]),ta=ld("bp-todo-archive",[]);setEvents(e);setTodos(t2);setMemos(m);setContacts(c);setMemoArchive(ma);setTodoArchive(ta);},8000);return()=>clearInterval(t);},[]);
+  useEffect(()=>{const t=setInterval(()=>{const e=ld("bp-events",[]),t2=ld("bp-todos",[]),m=ld("bp-memos",[]),c=ld("bp-contacts",[]),ma=ld("bp-memo-archive",[]),ta=ld("bp-todo-archive",[]);setEvents(e);setTodos(t2);setTodoArchive(ta);},8000);return()=>clearInterval(t);},[]);
 
   // ─── Auto Google Drive Backup (daily) ───
   useEffect(()=>{
@@ -1444,7 +1289,7 @@ function BizPlanner(){
     return()=>clearTimeout(t);
   },[user]);
 
-  useEffect(()=>{const h=e=>{if(e.key==="Escape"){if(shareItem)setShareItem(null);else if(showSettings)setShowSettings(false);else if(showEF){setShowEF(false);setEditEv(null);}else if(showTF){setShowTF(false);setEditTd(null);}else if(showMF){setShowMF(false);setEditMe(null);}else if(showCF){setShowCF(false);setEditCo(null);}else if(globalSearch){setGlobalSearch(false);setSearch("");}}}; document.addEventListener("keydown",h);return()=>document.removeEventListener("keydown",h);},[shareItem,showSettings,showEF,showTF,showMF,showCF,globalSearch]);
+  useEffect(()=>{const h=e=>{if(e.key==="Escape"){if(shareItem)setShareItem(null);else if(showSettings)setShowSettings(false);else if(showEF){setShowEF(false);setEditEv(null);}else if(showTF){setShowTF(false);setEditTd(null);}else if(globalSearch){setGlobalSearch(false);setSearch("");}}}; document.addEventListener("keydown",h);return()=>document.removeEventListener("keydown",h);},[shareItem,showSettings,showEF,showTF,globalSearch]);
 
   const persist=useCallback((k,d,s)=>{
     s(d);sv(k,d);
@@ -1535,32 +1380,43 @@ function BizPlanner(){
     return Array.from(map.values());
   };
 
-  // ─── Event CRUD with Dooray sync ───
-  const saveEv=async(ev)=>{
-    const isDooray = ev.source==="dooray";
-    const isNew = !editEv;
-    
-    if(isDooray && ev.doorayId){
-      // Update existing Dooray event
-      await pushToDooray(ev, "update");
-    } else if(!isDooray && !isNew){
-      // Update local event - no Dooray action
+  // ─── 일정 저장·삭제 (두레이 일정은 두레이에 먼저 반영하고, 실패하면 화면을 바꾸지 않는다) ───
+  const closeEF=()=>{setShowEF(false);setEditEv(null);};
+  // 두레이가 저장하지 않는 항목(분류·우선순위·알림·회사)은 이 기기에 따로 둔다
+  const saveExtra=ev=>{const x=ld("bp-dooray-extra",{});x[ev.doorayId]={category:ev.category,priority:ev.priority,alarm:ev.alarm,company:ev.company||""};sv("bp-dooray-extra",x);};
+  const putDEvent=ev=>setDEvents(prev=>{const next=prev.some(e=>e.id===ev.id)?prev.map(e=>e.id===ev.id?ev:e):[...prev,ev];sv("bp-dooray-events",next);return next;});
+  const saveEv=async(form,opt={})=>{
+    const{toDooray,...ev}=form;
+    const wire={title:ev.title,date:ev.date,endDate:ev.endDate||"",time:ev.time,endTime:ev.endTime,allDay:!!ev.allDay,location:ev.location||""};
+    if(ev.source==="dooray"){
+      if(!ev.readOnly){
+        const r=await doorayCall("update",{body:{...wire,calendarId:ev.calendarId,doorayId:ev.doorayId,...(opt.memoChanged?{memo:ev.memo||""}:{})}});
+        if(!r.ok){setToast("두레이에 저장하지 못했습니다. "+r.error);return;}
+      }
+      saveExtra(ev);putDEvent(ev);closeEF();
+      if(!ev.readOnly)syncDooray();
+      return;
     }
-    
-    persist("bp-events", editEv ? events.map(e=>e.id===ev.id?ev:e) : [...events,{...ev,source:ev.source||"local"}], setEvents);
-    setShowEF(false);setEditEv(null);
-    
-    // If new local event, optionally push to Dooray
-    if(isNew && !isDooray){
-      // Could add a toggle "동기화" option here in future
+    if(!editEv&&toDooray){
+      const r=await doorayCall("create",{body:{...wire,memo:ev.memo||""}});
+      if(r.ok&&r.id){
+        const made={...ev,id:"dooray-"+r.id,doorayId:r.id,calendarId:r.calendarId,source:"dooray"};
+        saveExtra(made);putDEvent(made);closeEF();syncDooray();
+        return;
+      }
+      setToast("두레이에 등록하지 못해 이 기기에만 저장했습니다. "+(r.error||""));
     }
+    persist("bp-events",editEv?events.map(e=>e.id===ev.id?ev:e):[...events,{...ev,source:"local"}],setEvents);
+    closeEF();
   };
   const delEv=async(id)=>{
-    const ev=events.find(e=>e.id===id);
-    if(ev?.source==="dooray"&&ev.doorayId){
-      await pushToDooray(ev,"delete");
-    }
-    persist("bp-events",events.filter(e=>e.id!==id),setEvents);setShowEF(false);setEditEv(null);
+    const ev=evAll.find(e=>e.id===id);
+    if(ev&&ev.source==="dooray"){
+      const r=await doorayCall("delete",{body:{calendarId:ev.calendarId,doorayId:ev.doorayId}});
+      if(!r.ok){setToast("두레이에서 삭제하지 못했습니다. "+r.error);return;}
+      setDEvents(prev=>{const next=prev.filter(e=>e.id!==id);sv("bp-dooray-events",next);return next;});
+    }else persist("bp-events",events.filter(e=>e.id!==id),setEvents);
+    closeEF();
   };
   const saveTd=td=>{persist("bp-todos",editTd?todos.map(t=>t.id===td.id?td:t):[...todos,td],setTodos);setShowTF(false);setEditTd(null);};
   const delTd=id=>{persist("bp-todos",todos.filter(t=>t.id!==id),setTodos);setShowTF(false);setEditTd(null);};
@@ -1575,62 +1431,19 @@ function BizPlanner(){
     persist("bp-todo-archive",todoArchive.filter(x=>x.id!==id),setTodoArchive);};
   const delArchivedTd=id=>{persist("bp-todo-archive",todoArchive.filter(x=>x.id!==id),setTodoArchive);};
   const togTd=id=>{persist("bp-todos",todos.map(t=>t.id===id?{...t,completed:!t.completed,completedDate:!t.completed?TODAY:null}:t),setTodos);};
-  const saveMe=m=>{persist("bp-memos",editMe?memos.map(e=>e.id===m.id?m:e):[...memos,m],setMemos);setShowMF(false);setEditMe(null);};
-  const delMe=id=>{persist("bp-memos",memos.filter(m=>m.id!==id),setMemos);setShowMF(false);setEditMe(null);};
-  // ─── Memo archive (완료 메모 별도 보관) ───
-  const archiveMe=arg=>{const id=typeof arg==="string"?arg:arg.id;const m=typeof arg==="string"?memos.find(x=>x.id===id):arg;if(!m)return;
-    const arch={...m,archivedAt:new Date().toISOString()};
-    persist("bp-memo-archive",[arch,...memoArchive.filter(a=>a.id!==id)],setMemoArchive);
-    persist("bp-memos",memos.filter(x=>x.id!==id),setMemos);setShowMF(false);setEditMe(null);};
-  const unarchiveMe=id=>{const a=memoArchive.find(x=>x.id===id);if(!a)return;
-    const {archivedAt,...m}=a;
-    persist("bp-memos",[...memos.filter(x=>x.id!==id),m],setMemos);
-    persist("bp-memo-archive",memoArchive.filter(x=>x.id!==id),setMemoArchive);};
-  const delArchived=id=>{persist("bp-memo-archive",memoArchive.filter(x=>x.id!==id),setMemoArchive);};
-  const saveCo=c=>{persist("bp-contacts",editCo?contacts.map(e=>e.id===c.id?c:e):[...contacts,c],setContacts);setShowCF(false);setEditCo(null);};
-  const delCo=id=>{persist("bp-contacts",contacts.filter(c=>c.id!==id),setContacts);setShowCF(false);setEditCo(null);};
-  const[gImporting,setGImporting]=useState(false);const[gImportMsg,setGImportMsg]=useState("");
-  const importGoogleContacts=async()=>{
-    setGImporting(true);setGImportMsg("불러오는 중...");
-    try{
-      let token=sessionStorage.getItem('bp-gtoken');
-      if(!token&&fbAuth&&fbGoogle){
-        // Re-auth to get fresh token
-        const result=await fbAuth.signInWithPopup(fbGoogle);
-        token=result.credential?.accessToken;
-        if(token)sessionStorage.setItem('bp-gtoken',token);
-      }
-      if(!token){setGImportMsg("❌ 로그인이 필요합니다");setGImporting(false);return;}
-      const gContacts=await fetchGoogleContacts(token);
-      if(gContacts.length===0){setGImportMsg("Google 연락처가 비어있습니다");setGImporting(false);return;}
-      // Merge: skip duplicates by name+email
-      const existing=new Set(contacts.map(c=>(c.name+c.email).toLowerCase()));
-      const newOnes=gContacts.filter(g=>!existing.has((g.name+g.email).toLowerCase()));
-      const merged=[...contacts,...newOnes];
-      persist("bp-contacts",merged,setContacts);
-      setGImportMsg(`✅ ${newOnes.length}명 추가 (총 ${merged.length}명, 중복 ${gContacts.length-newOnes.length}명 제외)`);
-    }catch(e){
-      console.error("Google contacts import:",e);
-      if(e.message?.includes("401")||e.message?.includes("403")){
-        sessionStorage.removeItem('bp-gtoken');
-        setGImportMsg("❌ 권한 만료 - 다시 시도해주세요");
-      }else{setGImportMsg("❌ 가져오기 실패: "+e.message);}
-    }
-    setGImporting(false);
-  };
   const restoreData=d=>{
     // Handle both old format (events,todos) and new format (bp-events,bp-todos)
     const ev=d['bp-events']||d.events||[];
     const td=d['bp-todos']||d.todos||[];
-    const mm=d['bp-memos']||d.memos||[];
-    const cc=d['bp-contacts']||d.contacts||[];
+    const mm=d['bp-memos']||d.memos||ld('bp-memos',[]);
+    const cc=d['bp-contacts']||d.contacts||ld('bp-contacts',[]);
     const rt=d['bp-routines']||d.routines||{};
     const sv2=d['bp-saved']||d.savedItems||[];
     const ri=withWeekly(d['bp-routine-items']||d.routineItems||DEFAULT_ROUTINES);
-    const ma=d['bp-memo-archive']||[];
+    const ma=d['bp-memo-archive']||ld('bp-memo-archive',[]);
     const ta=d['bp-todo-archive']||[];
     sv("bp-events",ev);sv("bp-todos",td);sv("bp-memos",mm);sv("bp-contacts",cc);sv("bp-routines",rt);sv("bp-saved",sv2);sv("bp-routine-items",ri);sv("bp-memo-archive",ma);sv("bp-todo-archive",ta);
-    setEvents(ev);setTodos(td);setMemos(mm);setContacts(cc);setRoutines(rt);setSavedItems(sv2);setRoutineItems(ri);setMemoArchive(ma);setTodoArchive(ta);
+    setEvents(ev);setTodos(td);setRoutines(rt);setSavedItems(sv2);setRoutineItems(ri);setTodoArchive(ta);
     // Sync to cloud
     if(user&&fbDb&&cloudOkRef.current){
       cloudSaveAll(user.uid,{'bp-events':ev.filter(e=>e.source!=='dooray'),'bp-todos':td,'bp-memos':mm,'bp-contacts':cc,'bp-routines':rt,'bp-saved':sv2,'bp-routine-items':ri,'bp-memo-archive':ma,'bp-todo-archive':ta}).catch(()=>{});
@@ -1641,6 +1454,7 @@ function BizPlanner(){
   // ─── Filters ───
   const tabSearch=globalSearch?"":search;
   // Helper: is event's end time in the past?
+  const evAll=[...events.filter(e=>e.source!=="dooray"),...dEvents];
   const isEvPast=(ev)=>{
     const now=new Date();
     if(!ev.date)return false;
@@ -1650,7 +1464,7 @@ function BizPlanner(){
     else{evDate.setHours(23,59,59);}
     return now>evDate;
   };
-  const dayEvs=dedup(events.filter(e=>{
+  const dayEvs=dedup(evAll.filter(e=>{
     if(e.date===selDate) return true;
     if(e.endDate && e.date<=selDate && e.endDate>=selDate) return true;
     return false;
@@ -1667,25 +1481,19 @@ function BizPlanner(){
       if(todoSort==="due"){if(!a.dueDate&&!b.dueDate)return 0;if(!a.dueDate)return 1;if(!b.dueDate)return -1;return a.dueDate.localeCompare(b.dueDate);}
       return 0;
     });
-  const memoText=m=>[m.title,m.content,m.decisions,m.actionItems,m.agenda,m.attendees,m.tags,m.nextMeeting].filter(Boolean).join(" ").toLowerCase();
-  const fArch=memoArchive.filter(m=>memoFilt!=="all"?m.type===memoFilt:true).filter(m=>{const q=(archQ||tabSearch).trim().toLowerCase();if(!q)return true;const t=memoText(m);return q.split(/\s+/).every(w=>t.includes(w));}).sort((a,b)=>(b.archivedAt||"").localeCompare(a.archivedAt||""));
-  const fMemos=memos.filter(m=>memoFilt!=="all"?m.type===memoFilt:true).filter(m=>!tabSearch||m.title.toLowerCase().includes(tabSearch.toLowerCase())||m.content?.toLowerCase().includes(tabSearch.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
-  const upcoming=dedup(events.filter(e=>e.date>TODAY)).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"")).slice(0,8);
+  const upcoming=dedup(evAll.filter(e=>e.date>TODAY)).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"")).slice(0,8);
   const selDO=pD(selDate);const dateLbl=`${selDO.getMonth()+1}월 ${selDO.getDate()}일 (${DAYS_KR[selDO.getDay()]})`;
   const activeTd=todos.filter(t=>!t.completed).length;
 
   const gResults=search&&globalSearch?{
-    events:events.filter(e=>e.title?.toLowerCase().includes(search.toLowerCase())||e.location?.toLowerCase().includes(search.toLowerCase())),
+    events:evAll.filter(e=>e.title?.toLowerCase().includes(search.toLowerCase())||e.location?.toLowerCase().includes(search.toLowerCase())),
     todos:todos.filter(t=>t.title.toLowerCase().includes(search.toLowerCase())),
-    memos:memos.filter(m=>m.title.toLowerCase().includes(search.toLowerCase())||m.content?.toLowerCase().includes(search.toLowerCase())),
-    archived:memoArchive.filter(m=>memoText(m).includes(search.toLowerCase())),
     archivedTodos:todoArchive.filter(t=>todoText(t).includes(search.toLowerCase())),
-    contacts:contacts.filter(c=>c.name.toLowerCase().includes(search.toLowerCase())||c.company?.toLowerCase().includes(search.toLowerCase())),
   }:null;
 
   const todayRoutineItems=routineItems.filter(r=>routineActive(r,TODAY));
   const routineDone=todayRoutineItems.filter(r=>(routines[TODAY]||{})[r.id]).length;
-  const tabItems=[{k:"routine",i:"🔥",l:"루틴",badge:routineDone<todayRoutineItems.length?todayRoutineItems.length-routineDone:0},{k:"schedule",i:"📅",l:"일정"},{k:"todo",i:"✅",l:"할일",badge:activeTd},{k:"memo",i:"📝",l:"메모"},{k:"contacts",i:"👥",l:"연락처"},{k:"news",i:"📰",l:"기사"},{k:"pubmed",i:"🔬",l:"PubMed"},{k:"scrap",i:"📌",l:"스크랩",badge:savedItems.length||0}];
+  const tabItems=[{k:"routine",i:"🔥",l:"루틴",badge:routineDone<todayRoutineItems.length?todayRoutineItems.length-routineDone:0},{k:"schedule",i:"📅",l:"일정"},{k:"todo",i:"✅",l:"할일",badge:activeTd},{k:"news",i:"📰",l:"기사"},{k:"pubmed",i:"🔬",l:"PubMed"},{k:"scrap",i:"📌",l:"스크랩",badge:savedItems.length||0}];
 
   if(authLoading)return(<div style={{display:"flex",justifyContent:"center",alignItems:"center",height:"100vh",background:"#F8FAFC"}}>
     <div style={{textAlign:"center"}}><div style={{fontSize:40,marginBottom:10}}>📅</div><div style={{color:"#64748B",fontSize:13}}>인증 확인 중...</div></div></div>);
@@ -1697,109 +1505,76 @@ function BizPlanner(){
     <div style={{textAlign:"center"}}><div style={{fontSize:40,marginBottom:10}}>📅</div><div style={{color:"#64748B",fontSize:13}}>{cloudSt==="syncing"?"클라우드 동기화 중...":"로딩 중..."}</div></div></div>);
 
   return(
-    <div style={{minHeight:"100vh",background:"#F1F5F9",fontFamily:"'Noto Sans KR','Pretendard',-apple-system,sans-serif",paddingBottom:76}}>
+    <div className="bp-app" style={{background:"#F1F5F9",fontFamily:"'Noto Sans KR','Pretendard',-apple-system,sans-serif"}}>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
 
       {/* Header */}
-      <div style={{background:"linear-gradient(135deg,#0F172A,#1E293B 60%,#1E3A5F)",color:"#fff",padding:"12px 16px",position:"sticky",top:0,zIndex:100,boxShadow:"0 2px 12px rgba(0,0,0,0.2)"}}>
-        <div className="bp-main-content" style={{maxWidth:600,margin:"0 auto",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-          <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <div style={{width:30,height:30,borderRadius:8,background:"linear-gradient(135deg,#3B82F6,#8B5CF6)",display:"flex",alignItems:"center",justifyContent:"center"}}><span style={{fontSize:13,fontWeight:900,color:"#fff",letterSpacing:"-1px",fontFamily:"Arial Black,sans-serif"}}>KH</span></div>
-            <div><div style={{fontWeight:800,fontSize:15,letterSpacing:"-0.5px"}}>김호 정신차려!</div>
-              <div style={{fontSize:8,color:"#94A3B8",fontWeight:600,letterSpacing:1.2}}>SMART BUSINESS PLANNER</div></div>
-          </div>
-          <div style={{display:"flex",alignItems:"center",gap:5}}>
-            {/* Dooray Link */}
-            <button onClick={()=>syncDooray(events)} style={{border:"none",background:"rgba(62,111,224,0.3)",borderRadius:6,padding:"5px 8px",cursor:"pointer",display:"flex",alignItems:"center",gap:3}}>
-              <span style={{fontSize:11}}>🔗</span>
-              <span style={{fontSize:10,color:"#93C5FD",fontWeight:600}}>두레이</span>
+      <header className="bp-head" style={{background:"#0F172A",color:"#fff",position:"sticky",top:0,zIndex:100}}>
+        <div className="bp-main-content" style={{maxWidth:600,margin:"0 auto",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+          <div style={{fontWeight:800,fontSize:17,letterSpacing:"-0.5px",whiteSpace:"nowrap"}}>김호 정신차려!</div>
+          <div style={{display:"flex",alignItems:"center",gap:6,minWidth:0}}>
+            {user&&cloudSt==="error"&&<span style={{fontSize:12,color:"#FCA5A5",fontWeight:600,whiteSpace:"nowrap"}}>저장 오류</span>}
+            <button onClick={syncDooray} disabled={dooray.st==="syncing"||dooray.st==="login"} aria-label="두레이 캘린더 동기화" style={headBtnS}>
+              <span style={{width:7,height:7,borderRadius:"50%",flexShrink:0,background:dooray.st==="synced"?"#4ADE80":dooray.st==="syncing"?"#FBBF24":dooray.st==="error"?"#F87171":"#64748B",animation:dooray.st==="syncing"?"pulse 1s infinite":"none"}}/>
+              두레이{dooray.st==="synced"?` · ${ago(dooray.at)}`:dooray.st==="syncing"?" · 동기화 중":dooray.st==="error"?" · 오류":dooray.st==="login"?" · 로그인 필요":""}
             </button>
-            {/* Cloud Status */}
-            {user&&<div style={{display:"flex",alignItems:"center",gap:3,fontSize:9,color:cloudSt==="synced"?"#4ADE80":cloudSt==="syncing"?"#FBBF24":cloudSt==="error"?"#F87171":"#94A3B8",fontWeight:600}}>
-              <div style={{width:5,height:5,borderRadius:"50%",background:cloudSt==="synced"?"#4ADE80":cloudSt==="syncing"?"#FBBF24":cloudSt==="error"?"#F87171":"#64748B",animation:cloudSt==="syncing"?"pulse 1s infinite":"none"}}/>
-              {cloudSt==="synced"?"☁️":cloudSt==="syncing"?"⏳":"⚠️"}
-            </div>}
-            {/* Sync Status */}
-            <div style={{display:"flex",alignItems:"center",gap:3,fontSize:9,color:syncSt==="synced"?"#4ADE80":syncSt==="syncing"?"#FBBF24":syncSt==="error"?"#F87171":"#94A3B8",fontWeight:600}}>
-              <div style={{width:5,height:5,borderRadius:"50%",background:syncSt==="synced"?"#4ADE80":syncSt==="syncing"?"#FBBF24":syncSt==="error"?"#F87171":"#64748B",animation:syncSt==="syncing"?"pulse 1s infinite":"none"}}/>
-              {syncSt==="synced"?"동기화":syncSt==="syncing"?"동기화중":syncSt==="error"?"오류":"대기"}
-            </div>
-            {/* User Avatar or Login */}
-            {user?
-              <button onClick={logout} style={{border:"none",background:"none",cursor:"pointer",padding:0,display:"flex",alignItems:"center",gap:4}}>
-                <img src={user.photoURL||""} style={{width:26,height:26,borderRadius:"50%",border:"2px solid rgba(255,255,255,0.3)"}} alt="" onError={e=>{e.target.style.display="none";}}/>
-              </button>
-            :fbReady?
-              <button onClick={login} disabled={loginPending} style={{border:"none",background:loginPending?"rgba(251,191,36,0.3)":"rgba(255,255,255,0.15)",borderRadius:6,padding:"4px 8px",cursor:loginPending?"wait":"pointer",fontSize:10,color:loginPending?"#FBBF24":"#93C5FD",fontWeight:600}}>
-                {loginPending?"로그인중...":"로그인"}</button>
-            :null}
-            <button onClick={()=>setShowSettings(true)} style={{border:"none",background:"rgba(255,255,255,0.1)",borderRadius:6,padding:"5px 7px",cursor:"pointer",fontSize:13,color:"#94A3B8"}}>⚙️</button>
+            {!user&&fbReady&&<button onClick={login} disabled={loginPending} style={headBtnS}>{loginPending?"로그인 중":"로그인"}</button>}
+            <button onClick={()=>setShowSettings(true)} aria-label="설정" style={{...headBtnS,padding:user?"0 10px 0 4px":"0 12px"}}>
+              {user&&<img src={user.photoURL||""} style={{width:28,height:28,borderRadius:"50%"}} alt="" onError={e=>{e.target.style.display="none";}}/>}
+              설정
+            </button>
           </div>
         </div>
-      </div>
+      </header>
+      <InfoStrip city={city}/>
 
       <div className="bp-main-content" style={{maxWidth:600,margin:"0 auto",padding:"0 12px"}}>
 
         {/* Search */}
-        <div style={{margin:"10px 0 0",position:"relative"}}>
+        <div style={{margin:"10px 0",position:"relative"}}>
           <input value={search} onChange={e=>{setSearch(e.target.value);if(e.target.value)setGlobalSearch(true);else setGlobalSearch(false);}}
-            placeholder="🔍 전체 검색" style={{...inpS,background:"#fff",borderRadius:10,paddingRight:40,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}/>
+            placeholder="일정, 할 일 검색" aria-label="전체 검색" style={{...inpS,background:"#fff",borderRadius:10,paddingRight:40,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}/>
           {search&&<button onClick={()=>{setSearch("");setGlobalSearch(false);}} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",border:"none",background:"none",color:"#94A3B8",cursor:"pointer",fontSize:15}}>✕</button>}
         </div>
 
         {/* Global Search Results */}
-        {gResults&&(gResults.events.length+gResults.todos.length+gResults.memos.length+gResults.archived.length+gResults.archivedTodos.length+gResults.contacts.length)>0&&(
+        {gResults&&(gResults.events.length+gResults.todos.length+gResults.archivedTodos.length)>0&&(
           <div style={{background:"#fff",borderRadius:10,marginTop:6,padding:10,boxShadow:"0 2px 8px rgba(0,0,0,0.06)",maxHeight:260,overflow:"auto"}}>
-            <div style={{fontSize:10,fontWeight:700,color:"#94A3B8",marginBottom:6}}>검색 결과 ({gResults.events.length+gResults.todos.length+gResults.memos.length+gResults.archived.length+gResults.archivedTodos.length+gResults.contacts.length}건)</div>
+            <div style={{fontSize:11,fontWeight:700,color:"#94A3B8",marginBottom:6}}>검색 결과 ({gResults.events.length+gResults.todos.length+gResults.archivedTodos.length}건)</div>
             {gResults.events.map(e=><div key={e.id} onClick={()=>{setEditEv(e);setShowEF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
-              <span>📅</span><span style={{flex:1,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</span><span style={{fontSize:10,color:"#94A3B8",flexShrink:0}}>{e.date}</span></div>)}
+              <span>📅</span><span style={{flex:1,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</span><span style={{fontSize:11,color:"#94A3B8",flexShrink:0}}>{e.date}</span></div>)}
             {gResults.todos.map(t=><div key={t.id} onClick={()=>{setEditTd(t);setShowTF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
               <span>✅</span><span style={{flex:1,fontWeight:600}}>{t.title}</span></div>)}
-            {gResults.memos.map(m=><div key={m.id} onClick={()=>{setEditMe(m);setShowMF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
-              <span>{MEMO_T[m.type]?.icon||"📝"}</span><span style={{flex:1,fontWeight:600}}>{m.title}</span></div>)}
             {gResults.archivedTodos.map(t=><div key={t.id} onClick={()=>{setTab("todo");setTodoView("archive");setTArchQ(t.title);setGlobalSearch(false);setSearch("");}} style={{...searchResultS,opacity:0.7}}>
-              <span>📦</span><span style={{flex:1,fontWeight:600}}>{t.title}</span><span style={{fontSize:9,color:"#15803D",fontWeight:700}}>완료</span></div>)}
-            {gResults.archived.map(m=><div key={m.id} onClick={()=>{setTab("memo");setMemoView("archive");setArchQ(m.title);setGlobalSearch(false);setSearch("");}} style={{...searchResultS,opacity:0.7}}>
-              <span>📦</span><span style={{flex:1,fontWeight:600}}>{m.title}</span><span style={{fontSize:9,color:"#15803D",fontWeight:700}}>완료</span></div>)}
-            {gResults.contacts.map(c=><div key={c.id} onClick={()=>{setEditCo(c);setShowCF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
-              <span>👤</span><span style={{flex:1,fontWeight:600}}>{c.name}</span><span style={{fontSize:10,color:"#94A3B8"}}>{c.company}</span></div>)}
+              <span>📦</span><span style={{flex:1,fontWeight:600}}>{t.title}</span><span style={{fontSize:11,color:"#15803D",fontWeight:700}}>완료</span></div>)}
           </div>
         )}
-
-        {/* Tab Bar */}
-        <div style={{display:"flex",gap:2,background:"#E2E8F0",borderRadius:12,padding:2,margin:"8px 0",overflowX:"auto",WebkitOverflowScrolling:"touch",scrollbarWidth:"none",msOverflowStyle:"none"}}>
-          {tabItems.map(t=><button key={t.k} onClick={()=>{setTab(t.k);setSearch("");setGlobalSearch(false);}}
-            style={{minWidth:0,flex:"0 0 auto",padding:"7px 10px",borderRadius:10,border:"none",background:tab===t.k?"#fff":"transparent",color:tab===t.k?"#1E293B":"#64748B",
-              fontWeight:tab===t.k?700:500,fontSize:11,cursor:"pointer",transition:"all 0.2s",boxShadow:tab===t.k?"0 1px 4px rgba(0,0,0,0.08)":"none",display:"flex",alignItems:"center",justifyContent:"center",gap:2,whiteSpace:"nowrap"}}>
-            <span style={{fontSize:12}}>{t.i}</span> {t.l}
-            {t.badge>0&&<span style={{background:"#EF4444",color:"#fff",fontSize:8,fontWeight:700,borderRadius:8,padding:"0px 4px",minWidth:12,textAlign:"center"}}>{t.badge}</span>}
-          </button>)}
-        </div>
 
         {/* ═══ SCHEDULE ═══ */}
         {/* ═══ ROUTINE ═══ */}
         {tab==="routine"&&<RoutineTab routines={routines} onToggle={toggleRoutine} today={TODAY} items={routineItems} onUpdateItems={updateRoutineItems}/>}
 
         {/* ═══ SCHEDULE ═══ */}
-        {tab==="schedule"&&<>
-          <Dashboard events={events} todos={todos}/>
-          <CountdownAlarm events={events}/>
-          <Calendar currentDate={curDate} selectedDate={selDate} onSelectDate={setSelDate} events={events}
+        {tab==="schedule"&&<div className="bp-schedule"><div>
+          <Dashboard events={evAll} todos={todos}/>
+          <CountdownAlarm events={evAll}/>
+          <Calendar currentDate={curDate} selectedDate={selDate} onSelectDate={setSelDate} events={evAll}
             onMonthChange={d=>{const nd=new Date(curDate);nd.setMonth(nd.getMonth()+d);setCurDate(nd);}}
             onToday={()=>{setCurDate(new Date());setSelDate(TODAY);}}/>
           
+          </div><div>
           {/* Day Events */}
-          <div style={{marginTop:14}}>
+          <div className="bp-day" style={{marginTop:14}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
               <h3 style={{margin:0,fontSize:15,fontWeight:700,color:"#1E293B",wordBreak:"keep-all"}}>{dateLbl}{dayEvs.length>0&&<span style={{fontSize:11,color:"#94A3B8",fontWeight:400}}> ({dayEvsVisible.length}건{dayEvsChecked.length>0?` · ✓${dayEvsChecked.length}`:""}{dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length>0?` · 완료${dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length}`:""})</span>}</h3>
-              {dayEvsChecked.length>0&&<button onClick={()=>setShowChecked(!showChecked)} style={{fontSize:10,padding:"3px 8px",borderRadius:6,border:"1px solid #E2E8F0",background:showChecked?"#1E293B":"#F8FAFC",color:showChecked?"#fff":"#64748B",fontWeight:600,cursor:"pointer"}}>
+              {dayEvsChecked.length>0&&<button onClick={()=>setShowChecked(!showChecked)} style={{fontSize:11,padding:"3px 8px",borderRadius:6,border:"1px solid #E2E8F0",background:showChecked?"#1E293B":"#F8FAFC",color:showChecked?"#fff":"#64748B",fontWeight:600,cursor:"pointer"}}>
                 {showChecked?"✓ 숨기기":`✓ ${dayEvsChecked.length}건 보기`}
               </button>}
             </div>
             {dayEvsVisible.length===0&&dayEvsChecked.length===0?<div style={{textAlign:"center",padding:"24px 0",color:"#94A3B8"}}>
               <div style={{fontSize:24,marginBottom:4}}>🌤</div>
               <div style={{fontSize:13}}>일정이 없습니다</div>
-              {(()=>{const next=events.filter(e=>e.date>selDate).sort((a,b)=>a.date.localeCompare(b.date))[0];
+              {(()=>{const next=evAll.filter(e=>e.date>selDate).sort((a,b)=>a.date.localeCompare(b.date))[0];
                 return next?<div style={{fontSize:11,marginTop:5,color:"#3B82F6",cursor:"pointer"}} onClick={()=>setSelDate(next.date)}>다음: {next.date} — {next.title} →</div>:null;})()}
             </div>
             :<>
@@ -1809,7 +1584,7 @@ function BizPlanner(){
               </div>
               {/* Checked events (hidden by default) */}
               {showChecked&&dayEvsChecked.length>0&&<>
-                <div style={{fontSize:10,fontWeight:700,color:"#94A3B8",margin:"10px 0 4px",display:"flex",alignItems:"center",gap:6}}>
+                <div style={{fontSize:11,fontWeight:700,color:"#94A3B8",margin:"10px 0 4px",display:"flex",alignItems:"center",gap:6}}>
                   <div style={{flex:1,height:1,background:"#E2E8F0"}}/>
                   <span>✓ 체크된 일정 ({dayEvsChecked.length})</span>
                   <div style={{flex:1,height:1,background:"#E2E8F0"}}/>
@@ -1828,25 +1603,25 @@ function BizPlanner(){
               {upcoming.map(ev=>{const d=pD(ev.date);const isDooray=ev.source==="dooray";const isMulti=ev.endDate&&ev.endDate!==ev.date;return(
                 <div key={ev.id+ev.date} onClick={()=>{setSelDate(ev.date);setEditEv(ev);setShowEF(true);}} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 10px",background:"#fff",borderRadius:10,cursor:"pointer",boxShadow:"0 1px 2px rgba(0,0,0,0.03)"}}>
                   <div style={{width:34,textAlign:"center",flexShrink:0}}>
-                    <div style={{fontSize:8,fontWeight:700,color:"#94A3B8"}}>{MONTHS_KR[d.getMonth()]}</div>
+                    <div style={{fontSize:11,fontWeight:700,color:"#94A3B8"}}>{MONTHS_KR[d.getMonth()]}</div>
                     <div style={{fontSize:15,fontWeight:800,color:"#1E293B"}}>{d.getDate()}</div>
-                    <div style={{fontSize:8,color:d.getDay()===0?"#EF4444":d.getDay()===6?"#3B82F6":"#94A3B8"}}>{DAYS_KR[d.getDay()]}</div>
+                    <div style={{fontSize:11,color:d.getDay()===0?"#EF4444":d.getDay()===6?"#3B82F6":"#94A3B8"}}>{DAYS_KR[d.getDay()]}</div>
                   </div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontSize:12,fontWeight:600,color:"#1E293B",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",wordBreak:"keep-all"}}>{CAT[ev.category]?.i} {ev.title}</div>
-                    <div style={{fontSize:10,color:"#94A3B8",display:"flex",gap:4,flexWrap:"wrap",marginTop:1}}>
+                    <div style={{fontSize:11,color:"#94A3B8",display:"flex",gap:4,flexWrap:"wrap",marginTop:1}}>
                       {ev.time&&<span>{ev.time}</span>}
                       {ev.location&&<span>· {ev.location}</span>}
                       {isMulti&&<span style={{color:"#3B82F6"}}>~{ev.endDate}</span>}
                     </div>
-                    {ev.attendees&&<div style={{fontSize:10,color:"#2563EB",marginTop:1}}>👥 {ev.attendees}</div>}
+                    {ev.attendees&&<div style={{fontSize:11,color:"#2563EB",marginTop:1}}>👥 {ev.attendees}</div>}
                   </div>
                   <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,flexShrink:0}}>
                     <div style={{width:6,height:6,borderRadius:"50%",background:isDooray?"#3E6FE0":PRI[ev.priority]?.dot||"#94A3B8"}}/>
-                    {isDooray&&<span style={{fontSize:8,color:"#3E6FE0",fontWeight:600}}>D</span>}
+                    {isDooray&&<span style={{fontSize:11,color:"#3E6FE0",fontWeight:600}}>D</span>}
                   </div>
                 </div>);})}</div></div>}
-        </>}
+        </div></div>}
 
         {/* ═══ TODO ═══ */}
         {tab==="todo"&&<>
@@ -1862,17 +1637,17 @@ function BizPlanner(){
                 <div key={td.id} style={{background:"#F8FAFC",borderRadius:10,padding:"10px 12px",borderLeft:"4px solid #10B981",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
                   <div style={{fontSize:13,fontWeight:600,color:"#334155"}}>{td.title}</div>
                   <div style={{display:"flex",gap:4,marginTop:3,flexWrap:"wrap",alignItems:"center"}}>
-                    <span style={{fontSize:9,background:p.bg,color:p.text,borderRadius:3,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
-                    <span style={{fontSize:9,color:"#94A3B8"}}>{td.category}</span>
-                    {td.dueDate&&<span style={{fontSize:9,color:"#94A3B8"}}>마감 {td.dueDate}</span>}
-                    {td.completedDate&&<span style={{fontSize:9,color:"#10B981"}}>완료 {td.completedDate}{work!==null?` (${work}일 소요)`:""}</span>}
+                    <span style={{fontSize:11,background:p.bg,color:p.text,borderRadius:3,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
+                    <span style={{fontSize:11,color:"#94A3B8"}}>{td.category}</span>
+                    {td.dueDate&&<span style={{fontSize:11,color:"#94A3B8"}}>마감 {td.dueDate}</span>}
+                    {td.completedDate&&<span style={{fontSize:11,color:"#10B981"}}>완료 {td.completedDate}{work!==null?` (${work}일 소요)`:""}</span>}
                   </div>
                   {td.notes&&<div style={{fontSize:11,color:"#64748B",marginTop:4,whiteSpace:"pre-wrap",maxHeight:48,overflow:"hidden"}}>{td.notes}</div>}
                   <div style={{display:"flex",alignItems:"center",gap:6,marginTop:6}}>
-                    <span style={{fontSize:9,color:"#94A3B8",flex:1}}>보관 {(td.archivedAt||"").substring(0,10)}</span>
-                    <button onClick={()=>setShareItem({title:td.title,content:`[할일·완료] ${td.title}\n우선순위: ${p.label}\n카테고리: ${td.category}${td.dueDate?`\n마감: ${td.dueDate}`:""}${td.completedDate?`\n완료: ${td.completedDate}`:""}${td.notes?`\n메모: ${td.notes}`:""}`})} style={{border:"none",background:"#F1F5F9",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:10,color:"#64748B"}}>📤</button>
-                    <button onClick={()=>unarchiveTd(td.id)} style={{border:"none",background:"#EFF6FF",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:10,fontWeight:700,color:"#2563EB"}}>↩ 복원</button>
-                    <button onClick={()=>{if(confirm(`"${td.title}" 영구 삭제?`))delArchivedTd(td.id);}} style={{border:"none",background:"#FEE2E2",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:10,fontWeight:700,color:"#DC2626"}}>삭제</button>
+                    <span style={{fontSize:11,color:"#94A3B8",flex:1}}>보관 {(td.archivedAt||"").substring(0,10)}</span>
+                    <button onClick={()=>setShareItem({title:td.title,content:`[할일·완료] ${td.title}\n우선순위: ${p.label}\n카테고리: ${td.category}${td.dueDate?`\n마감: ${td.dueDate}`:""}${td.completedDate?`\n완료: ${td.completedDate}`:""}${td.notes?`\n메모: ${td.notes}`:""}`})} style={{border:"none",background:"#F1F5F9",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:11,color:"#64748B"}}>📤</button>
+                    <button onClick={()=>unarchiveTd(td.id)} style={{border:"none",background:"#EFF6FF",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:11,fontWeight:700,color:"#2563EB"}}>↩ 복원</button>
+                    <button onClick={()=>{if(confirm(`"${td.title}" 영구 삭제?`))delArchivedTd(td.id);}} style={{border:"none",background:"#FEE2E2",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:11,fontWeight:700,color:"#DC2626"}}>삭제</button>
                   </div>
                 </div>);})}</div>}
           </>}
@@ -1881,7 +1656,7 @@ function BizPlanner(){
             {[["all","전체",todos.length],["active","진행중",todos.filter(t=>!t.completed).length],["completed","완료",todos.filter(t=>t.completed).length]].map(([k,l,c])=>
               <button key={k} onClick={()=>setTodoFilt(k)} style={{padding:"5px 10px",borderRadius:16,border:todoFilt===k?"2px solid #1E293B":"2px solid #E2E8F0",background:todoFilt===k?"#1E293B":"#fff",color:todoFilt===k?"#fff":"#64748B",fontWeight:600,fontSize:11,cursor:"pointer"}}>{l}({c})</button>)}
             <div style={{flex:1}}/>
-            <select value={todoSort} onChange={e=>setTodoSort(e.target.value)} style={{padding:"4px 8px",borderRadius:6,border:"1.5px solid #E2E8F0",fontSize:10,color:"#64748B",background:"#fff"}}>
+            <select value={todoSort} onChange={e=>setTodoSort(e.target.value)} style={{padding:"4px 8px",borderRadius:6,border:"1.5px solid #E2E8F0",fontSize:11,color:"#64748B",background:"#fff"}}>
               <option value="priority">중요도</option><option value="due">마감일</option>
             </select>
           </div>
@@ -1895,11 +1670,11 @@ function BizPlanner(){
                   <div style={{flex:1,cursor:"pointer",minWidth:0}} onClick={()=>{setEditTd(td);setShowTF(true);}}>
                     <div style={{fontSize:13,fontWeight:600,color:td.completed?"#94A3B8":"#1E293B",textDecoration:td.completed?"line-through":"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",wordBreak:"keep-all"}}>{td.title}</div>
                     <div style={{display:"flex",gap:4,marginTop:2,flexWrap:"wrap",alignItems:"center"}}>
-                      <span style={{fontSize:9,background:p.bg,color:p.text,borderRadius:3,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
-                      <span style={{fontSize:9,color:"#94A3B8"}}>{td.category}</span>
-                      {!td.completed&&<span style={{fontSize:9,color:days>7?"#EF4444":"#64748B"}}>⏱{days}일</span>}
-                      {work!==null&&<span style={{fontSize:9,color:"#10B981"}}>✅{work}일</span>}
-                      {td.dueDate&&!td.completed&&<span style={{fontSize:9,color:overdue?"#EF4444":dueSoon?"#F97316":"#64748B",fontWeight:overdue||dueSoon?700:400}}>
+                      <span style={{fontSize:11,background:p.bg,color:p.text,borderRadius:3,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
+                      <span style={{fontSize:11,color:"#94A3B8"}}>{td.category}</span>
+                      {!td.completed&&<span style={{fontSize:11,color:days>7?"#EF4444":"#64748B"}}>⏱{days}일</span>}
+                      {work!==null&&<span style={{fontSize:11,color:"#10B981"}}>✅{work}일</span>}
+                      {td.dueDate&&!td.completed&&<span style={{fontSize:11,color:overdue?"#EF4444":dueSoon?"#F97316":"#64748B",fontWeight:overdue||dueSoon?700:400}}>
                         {overdue?`🚨${Math.abs(dBtw(td.dueDate,TODAY))}일초과`:`D-${dBtw(TODAY,td.dueDate)}`}</span>}
                     </div>
                   </div>
@@ -1911,98 +1686,17 @@ function BizPlanner(){
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
               <div style={{fontSize:12,fontWeight:700,color:"#1E293B"}}>📊 통계</div>
               {todos.filter(t=>t.completed).length>0&&<div style={{display:"flex",gap:4}}>
-              <button onClick={()=>archiveTd(todos.filter(t=>t.completed).map(t=>t.id))} style={{fontSize:10,padding:"3px 8px",borderRadius:5,border:"1px solid #BBF7D0",background:"#F0FDF4",color:"#15803D",fontWeight:600,cursor:"pointer"}}>📦 완료보관</button>
-              <button onClick={()=>{if(confirm(`완료 ${todos.filter(t=>t.completed).length}개 삭제?`))persist("bp-todos",todos.filter(t=>!t.completed),setTodos);}} style={{fontSize:10,padding:"3px 8px",borderRadius:5,border:"1px solid #FECACA",background:"#FEF2F2",color:"#DC2626",fontWeight:600,cursor:"pointer"}}>🗑 완료삭제</button></div>}
+              <button onClick={()=>archiveTd(todos.filter(t=>t.completed).map(t=>t.id))} style={{fontSize:11,padding:"3px 8px",borderRadius:5,border:"1px solid #BBF7D0",background:"#F0FDF4",color:"#15803D",fontWeight:600,cursor:"pointer"}}>📦 완료보관</button>
+              <button onClick={()=>{if(confirm(`완료 ${todos.filter(t=>t.completed).length}개 삭제?`))persist("bp-todos",todos.filter(t=>!t.completed),setTodos);}} style={{fontSize:11,padding:"3px 8px",borderRadius:5,border:"1px solid #FECACA",background:"#FEF2F2",color:"#DC2626",fontWeight:600,cursor:"pointer"}}>🗑 완료삭제</button></div>}
             </div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
               {[{l:"전체",v:todos.length,c:"#3B82F6"},{l:"완료율",v:`${todos.length>0?Math.round(todos.filter(t=>t.completed).length/todos.length*100):0}%`,c:"#10B981"},
                 {l:"평균소요",v:(()=>{const cd=todos.filter(t=>t.completed&&t.completedDate);return cd.length?`${Math.round(cd.reduce((s,t)=>s+dBtw(t.createdDate,t.completedDate),0)/cd.length)}일`:"-";})(),c:"#F59E0B"},
                 {l:"초과",v:todos.filter(t=>!t.completed&&t.dueDate&&t.dueDate<TODAY).length,c:"#EF4444"},
-              ].map(s=><div key={s.l} style={{textAlign:"center"}}><div style={{fontSize:18,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:9,color:"#94A3B8"}}>{s.l}</div></div>)}
+              ].map(s=><div key={s.l} style={{textAlign:"center"}}><div style={{fontSize:18,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:11,color:"#94A3B8"}}>{s.l}</div></div>)}
             </div>
           </div>}
           </>}
-        </>}
-
-        {/* ═══ MEMO ═══ */}
-        {tab==="memo"&&<>
-          <div style={{display:"flex",gap:4,marginBottom:8}}>
-            <button onClick={()=>setMemoView("active")} style={{flex:1,padding:"7px 0",borderRadius:8,border:memoView==="active"?"2px solid #1E293B":"2px solid #E2E8F0",background:memoView==="active"?"#1E293B":"#fff",color:memoView==="active"?"#fff":"#64748B",fontWeight:700,fontSize:11,cursor:"pointer"}}>📝 진행중 {memos.length}</button>
-            <button onClick={()=>setMemoView("archive")} style={{flex:1,padding:"7px 0",borderRadius:8,border:memoView==="archive"?"2px solid #15803D":"2px solid #E2E8F0",background:memoView==="archive"?"#15803D":"#fff",color:memoView==="archive"?"#fff":"#64748B",fontWeight:700,fontSize:11,cursor:"pointer"}}>📦 완료 보관함 {memoArchive.length}</button>
-          </div>
-          <div style={{display:"flex",gap:4,marginBottom:10,flexWrap:"wrap"}}>
-            <button onClick={()=>setMemoFilt("all")} style={{padding:"4px 8px",borderRadius:16,border:memoFilt==="all"?"2px solid #1E293B":"2px solid #E2E8F0",background:memoFilt==="all"?"#1E293B":"#fff",color:memoFilt==="all"?"#fff":"#64748B",fontWeight:600,fontSize:10,cursor:"pointer"}}>전체</button>
-            {Object.entries(MEMO_T).map(([k,v])=><button key={k} onClick={()=>setMemoFilt(k)} style={{padding:"4px 8px",borderRadius:16,border:memoFilt===k?`2px solid ${v.color}`:"2px solid #E2E8F0",background:memoFilt===k?v.color+"18":"#fff",color:memoFilt===k?v.color:"#64748B",fontWeight:600,fontSize:10,cursor:"pointer"}}>{v.icon} {v.label}</button>)}
-          </div>
-          {memoView==="archive"&&<>
-            <input value={archQ} onChange={e=>setArchQ(e.target.value)} placeholder="🔍 보관함 검색 (제목·내용·결정사항·액션·참석자·태그)" style={{width:"100%",padding:"9px 12px",borderRadius:10,border:"2px solid #BBF7D0",fontSize:13,marginBottom:8,boxSizing:"border-box",background:"#F0FDF4"}}/>
-            {fArch.length===0?<div style={{textAlign:"center",padding:"30px 0",color:"#94A3B8"}}><div style={{fontSize:28}}>📦</div><div style={{fontSize:13,marginTop:4}}>{archQ?"검색 결과 없음":"완료된 메모가 없습니다"}</div><div style={{fontSize:11,marginTop:4,color:"#CBD5E1"}}>메모를 열고 ✅ 완료를 누르면 이곳에 보관됩니다</div></div>
-            :<div style={{display:"flex",flexDirection:"column",gap:6}}>
-              {fArch.map(m=>{const mt=MEMO_T[m.type]||MEMO_T.free;const ad=(m.archivedAt||"").substring(0,10);return(
-                <div key={m.id} style={{background:"#F8FAFC",borderRadius:10,padding:"10px 12px",borderLeft:`4px solid ${mt.color}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",opacity:0.92}}>
-                  <div style={{display:"flex",alignItems:"center",gap:4,marginBottom:2}}>
-                    <span style={{fontSize:12}}>{mt.icon}</span>
-                    <span style={{fontSize:8,background:mt.color+"20",color:mt.color,borderRadius:3,padding:"0px 4px",fontWeight:700}}>{mt.label}</span>
-                    <span style={{fontWeight:600,fontSize:13,color:"#334155",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.title}</span>
-                    <span style={{fontSize:10,color:"#94A3B8",flexShrink:0}}>{m.date}</span>
-                  </div>
-                  {m.content&&<div style={{fontSize:11,color:"#64748B",marginLeft:18,whiteSpace:"pre-wrap",maxHeight:60,overflow:"hidden"}}>{m.content}</div>}
-                  {m.decisions&&<div style={{fontSize:10,color:"#059669",marginLeft:18,marginTop:1}}>✅ {m.decisions}</div>}
-                  {m.actionItems&&<div style={{fontSize:10,color:"#7C3AED",marginLeft:18,marginTop:1}}>🎯 {m.actionItems}</div>}
-                  <div style={{display:"flex",alignItems:"center",gap:6,marginTop:6,marginLeft:18}}>
-                    <span style={{fontSize:9,color:"#94A3B8",flex:1}}>완료 {ad}</span>
-                    <button onClick={()=>setShareItem({title:m.title,date:m.date,content:`[${mt.label}] ${m.title}\n📅 ${m.date}${m.content?`\n${m.content}`:""}${m.decisions?`\n✅ 결정사항: ${m.decisions}`:""}${m.actionItems?`\n📋 액션: ${m.actionItems}`:""}`})} style={{border:"none",background:"#F1F5F9",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:10,color:"#64748B"}}>📤</button>
-                    <button onClick={()=>unarchiveMe(m.id)} style={{border:"none",background:"#EFF6FF",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:10,fontWeight:700,color:"#2563EB"}}>↩ 복원</button>
-                    <button onClick={()=>{if(confirm(`"${m.title}" 영구 삭제?`))delArchived(m.id);}} style={{border:"none",background:"#FEE2E2",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:10,fontWeight:700,color:"#DC2626"}}>삭제</button>
-                  </div>
-                </div>);})}</div>}
-          </>}
-          {memoView==="active"&&(fMemos.length===0?<div style={{textAlign:"center",padding:"30px 0",color:"#94A3B8"}}><div style={{fontSize:28}}>📝</div><div style={{fontSize:13,marginTop:4}}>메모 없음</div></div>
-          :<div style={{display:"flex",flexDirection:"column",gap:6}}>
-            {fMemos.map(m=>{const mt=MEMO_T[m.type]||MEMO_T.free;return(
-              <div key={m.id} onClick={()=>{setEditMe(m);setShowMF(true);}} style={{background:"#fff",borderRadius:10,padding:"10px 12px",borderLeft:`4px solid ${mt.color}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",cursor:"pointer"}}>
-                <div style={{display:"flex",alignItems:"center",gap:4,marginBottom:2}}>
-                  <span style={{fontSize:12}}>{mt.icon}</span>
-                  <span style={{fontSize:8,background:mt.color+"20",color:mt.color,borderRadius:3,padding:"0px 4px",fontWeight:700}}>{mt.label}</span>
-                  <span style={{fontWeight:600,fontSize:13,color:"#1E293B",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",wordBreak:"keep-all"}}>{m.title}</span>
-                  <button onClick={e=>{e.stopPropagation();archiveMe(m.id);}} title="완료 → 보관함" style={{border:"none",background:"#DCFCE7",borderRadius:6,padding:"4px 6px",cursor:"pointer",fontSize:11,flexShrink:0,color:"#15803D",fontWeight:700}}>✓</button>
-                  <button onClick={e=>{e.stopPropagation();setShareItem({title:m.title,date:m.date,content:`[${mt.label}] ${m.title}\n📅 ${m.date}${m.content?`\n${m.content}`:""}${m.decisions?`\n✅ 결정사항: ${m.decisions}`:""}${m.actionItems?`\n📋 액션: ${m.actionItems}`:""}`});}} style={{border:"none",background:"#F1F5F9",borderRadius:6,padding:"4px 6px",cursor:"pointer",fontSize:11,flexShrink:0,color:"#64748B"}}>📤</button>
-                  <span style={{fontSize:10,color:"#94A3B8",flexShrink:0}}>{m.date}</span>
-                </div>
-                {m.content&&<div style={{fontSize:11,color:"#64748B",marginLeft:18,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{m.content}</div>}
-                {m.decisions&&<div style={{fontSize:10,color:"#059669",marginLeft:18,marginTop:1}}>✅ {m.decisions.substring(0,40)}{m.decisions.length>40?"...":""}</div>}
-              </div>);})}</div>)}
-        </>}
-
-        {/* ═══ CONTACTS ═══ */}
-        {tab==="contacts"&&<>
-          {/* Google Contacts Import */}
-          {user&&<div style={{marginBottom:10}}>
-            <button onClick={importGoogleContacts} disabled={gImporting} style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"2px solid #E2E8F0",background:gImporting?"#F1F5F9":"#fff",color:"#1E293B",fontSize:12,fontWeight:600,cursor:gImporting?"wait":"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-              <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-              {gImporting?"불러오는 중...":"📥 Google 연락처 가져오기"}
-            </button>
-            {gImportMsg&&<div style={{fontSize:11,color:gImportMsg.startsWith("✅")?"#059669":gImportMsg.startsWith("❌")?"#DC2626":"#64748B",marginTop:4,textAlign:"center",fontWeight:600}}>{gImportMsg}</div>}
-          </div>}
-          {contacts.filter(c=>!tabSearch||c.name.toLowerCase().includes(tabSearch.toLowerCase())||c.company?.toLowerCase().includes(tabSearch.toLowerCase())).length===0
-            ?<div style={{textAlign:"center",padding:"30px 0",color:"#94A3B8"}}><div style={{fontSize:28}}>👥</div><div style={{fontSize:13,marginTop:4}}>연락처 없음</div></div>
-            :<>
-            <div style={{fontSize:11,color:"#94A3B8",fontWeight:600,marginBottom:6}}>총 {contacts.filter(c=>!tabSearch||c.name.toLowerCase().includes(tabSearch.toLowerCase())||c.company?.toLowerCase().includes(tabSearch.toLowerCase())).length}명</div>
-            <div style={{display:"flex",flexDirection:"column",gap:6}}>
-              {contacts.filter(c=>!tabSearch||c.name.toLowerCase().includes(tabSearch.toLowerCase())||c.company?.toLowerCase().includes(tabSearch.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>
-                <div key={c.id} onClick={()=>{setEditCo(c);setShowCF(true);}} style={{background:"#fff",borderRadius:10,padding:"10px 12px",boxShadow:"0 1px 3px rgba(0,0,0,0.04)",cursor:"pointer",display:"flex",alignItems:"center",gap:10}}>
-                  <div style={{width:34,height:34,borderRadius:8,background:c.source==="google"?"linear-gradient(135deg,#EA4335,#FBBC04)":"linear-gradient(135deg,#6366F1,#8B5CF6)",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:700,fontSize:14,flexShrink:0}}>{c.name.charAt(0)}</div>
-                  <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:13,fontWeight:600,color:"#1E293B",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.name}{c.position&&<span style={{fontSize:10,color:"#94A3B8",fontWeight:400}}> {c.position}</span>}{c.source==="google"&&<span style={{fontSize:8,color:"#EA4335",marginLeft:4,fontWeight:700}}>G</span>}</div>
-                    <div style={{fontSize:11,color:"#64748B",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.company&&`🏢 ${c.company}`}{c.phone&&` 📱 ${c.phone}`}</div>
-                  </div>
-                  <div style={{display:"flex",gap:3,flexShrink:0}}>
-                    {c.phone&&<a href={`tel:${c.phone}`} onClick={e=>e.stopPropagation()} style={{padding:"4px 7px",borderRadius:6,background:"#DBEAFE",fontSize:11,color:"#2563EB",textDecoration:"none"}}>📞</a>}
-                    {c.email&&<a href={`mailto:${c.email}`} onClick={e=>e.stopPropagation()} style={{padding:"4px 7px",borderRadius:6,background:"#F0FDF4",fontSize:11,color:"#059669",textDecoration:"none"}}>📧</a>}
-                    {c.phone&&<a href={`sms:${c.phone}`} onClick={e=>e.stopPropagation()} style={{padding:"4px 7px",borderRadius:6,background:"#FEF3C7",fontSize:11,color:"#D97706",textDecoration:"none"}}>💬</a>}
-                  </div>
-                </div>)}</div>
-            </>}
         </>}
 
         {/* ═══ NEWS ═══ */}
@@ -2015,36 +1709,67 @@ function BizPlanner(){
         {tab==="scrap"&&<ScrapTab items={savedItems} onRemove={saveItem} onShare={shareUrl}/>}
       </div>
 
-      {/* FAB - only show for schedule/todo/memo/contacts */}
-      {["schedule","todo","memo","contacts"].includes(tab)&&<button onClick={()=>{if(tab==="schedule"){setEditEv(null);setShowEF(true);}else if(tab==="todo"){setEditTd(null);setShowTF(true);}else if(tab==="memo"){setEditMe(null);setShowMF(true);}else{setEditCo(null);setShowCF(true);}}}
-        style={{position:"fixed",bottom:20,right:20,width:52,height:52,borderRadius:"50%",border:"none",background:"linear-gradient(135deg,#3B82F6,#6366F1)",color:"#fff",fontSize:26,cursor:"pointer",boxShadow:"0 4px 20px rgba(59,130,246,0.4)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:90}}>+</button>}
+      <nav className="bp-tabs" aria-label="메뉴">
+        {tabItems.map(t=><button key={t.k} className="bp-tab" aria-current={tab===t.k?"page":undefined} onClick={()=>{setTab(t.k);setSearch("");setGlobalSearch(false);window.scrollTo(0,0);}}>
+          {t.l}{t.badge>0&&<span className="bp-badge">{t.badge}</span>}
+        </button>)}
+      </nav>
+
+      {["schedule","todo"].includes(tab)&&<button aria-label={tab==="schedule"?"새 일정":"새 할 일"} className="bp-fab" onClick={()=>{if(tab==="schedule"){setEditEv(null);setShowEF(true);}else{setEditTd(null);setShowTF(true);}}}>+</button>}
+
+      {toast&&<div role="alert" className="bp-toast" onClick={()=>setToast("")}>{toast}</div>}
 
       {/* Modals */}
-      {showEF&&<EventForm event={editEv} onSave={saveEv} onClose={()=>{setShowEF(false);setEditEv(null);}} onDelete={delEv} contacts={contacts} selectedDate={selDate} onAddContact={()=>{setShowEF(false);setEditCo(null);setShowCF(true);}}/>}
+      {showEF&&<EventForm event={editEv} onSave={saveEv} onClose={closeEF} onDelete={delEv} selectedDate={selDate} doorayOn={dooray.st==='synced'}/>}
       {showTF&&<TodoForm todo={editTd} onSave={saveTd} onClose={()=>{setShowTF(false);setEditTd(null);}} onDelete={delTd}/>}
-      {showMF&&<MemoForm memo={editMe} onSave={saveMe} onClose={()=>{setShowMF(false);setEditMe(null);}} onDelete={delMe} onArchive={archiveMe}/>}
-      {showCF&&<ContactForm contact={editCo} onSave={saveCo} onClose={()=>{setShowCF(false);setEditCo(null);}} onDelete={delCo}/>}
-      {shareItem&&<ShareModal item={shareItem} onClose={()=>setShareItem(null)} contacts={contacts}/>}
-      {showSettings&&<SettingsModal onClose={()=>setShowSettings(false)} events={events} todos={todos} memos={memos} contacts={contacts} routines={routines} savedItems={savedItems} routineItems={routineItems} memoArchive={memoArchive} todoArchive={todoArchive} onRestore={restoreData} doorayStatus={doorayStatus} onDooraySync={()=>syncDooray(events)} user={user} cloudSt={cloudSt} onLogin={login} onLogout={logout} fbReady={fbReady}/>}
+      {shareItem&&<ShareModal item={shareItem} onClose={()=>setShareItem(null)}/>}
+      {showSettings&&<SettingsModal onClose={()=>setShowSettings(false)} events={events} todos={todos} routines={routines} savedItems={savedItems} routineItems={routineItems} todoArchive={todoArchive} onRestore={restoreData} dooray={dooray} onDooraySync={syncDooray} city={city} onCity={c=>{setCity(c);sv("bp-weather-city",c);}} user={user} cloudSt={cloudSt} onLogin={login} onLogout={logout} fbReady={fbReady}/>}
 
       <style>{`
         @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
         *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        html,body{margin:0;background:#F1F5F9;-webkit-text-size-adjust:100%}
         input,select,textarea,button{font-family:'Noto Sans KR',sans-serif}
+        button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
         ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}
-        /* Hide scrollbar on tab bar */
-        div::-webkit-scrollbar{height:0;width:0}
-        @media(max-width:480px){input,textarea,select{font-size:16px!important}}
-        /* Tablet 10-12 inch */
+        /* 터치 기기: 16px 미만 입력창은 iOS 가 화면을 확대한다 */
+        @media(pointer:coarse){input,textarea,select{font-size:16px!important}}
+
+        /* 기본: 휴대폰 (iPhone 17 Pro Max 는 가로 440pt). 메뉴는 엄지가 닿는 아래쪽에 둔다 */
+        .bp-app{min-height:100vh;min-height:100dvh;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+        .bp-head{padding:calc(8px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+        .bp-main-content{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}
+        .bp-head .bp-main-content{padding-left:0!important;padding-right:0!important}
+        .bp-strip{background:#fff;border-bottom:1px solid #E2E8F0;padding:8px 0;font-variant-numeric:tabular-nums}
+        .bp-tabs{position:fixed;left:0;right:0;bottom:0;z-index:95;display:flex;background:#fff;border-top:1px solid #E2E8F0;padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
+        .bp-tab{flex:1;min-width:0;min-height:54px;border:none;background:none;color:#64748B;font-size:13px;font-weight:600;cursor:pointer;position:relative;white-space:nowrap;padding:0}
+        .bp-tab[aria-current=page]{color:#1D4ED8}
+        .bp-tab[aria-current=page]::before{content:"";position:absolute;top:0;left:24%;right:24%;height:3px;border-radius:0 0 3px 3px;background:#1D4ED8}
+        .bp-badge{position:absolute;top:6px;left:calc(50% + 14px);min-width:18px;padding:0 5px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+        .bp-fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:none;background:#1D4ED8;color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,0.28);z-index:90}
+        .bp-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:480px;background:#1E293B;color:#fff;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.5;z-index:300;box-shadow:0 6px 20px rgba(15,23,42,0.3)}
+        @media(max-width:767px){
+          /* 입력창은 아래에서 올라오는 시트로 */
+          .bp-overlay{align-items:flex-end!important;padding:0!important}
+          .bp-sheet{max-width:none!important;max-height:92dvh!important;border-radius:18px 18px 0 0!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
+        }
+        /* iPad: 메뉴를 왼쪽 레일로 */
         @media(min-width:768px){
+          .bp-app{padding-bottom:32px;padding-left:168px}
+          .bp-tabs{top:0;right:auto;width:168px;flex-direction:column;gap:2px;border-top:none;border-right:1px solid #E2E8F0;padding:calc(16px + env(safe-area-inset-top)) 10px 10px max(10px,env(safe-area-inset-left))}
+          .bp-tab{flex:none;min-height:44px;padding:0 12px;border-radius:8px;font-size:15px;text-align:left;display:flex;align-items:center;justify-content:space-between}
+          .bp-tab[aria-current=page]{background:#EFF6FF}
+          .bp-tab[aria-current=page]::before{display:none}
+          .bp-badge{position:static}
           .bp-main-content{max-width:720px!important}
+          .bp-fab,.bp-toast{bottom:28px}
+          .bp-fab{right:28px}
         }
-        /* Notebook */
+        /* iPad 가로, MacBook: 달력과 그날 일정을 나란히 */
         @media(min-width:1024px){
-          .bp-main-content{max-width:800px!important}
-        }
-        @media(min-width:1280px){
-          .bp-main-content{max-width:900px!important}
+          .bp-main-content{max-width:1120px!important}
+          .bp-schedule{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:28px;align-items:start}
+          .bp-schedule .bp-day{margin-top:10px!important}
         }
       `}</style>
     </div>
@@ -2053,13 +1778,14 @@ function BizPlanner(){
 
 // ─── Styles ───
 const inpS={width:"100%",padding:"9px 12px",borderRadius:8,border:"1.5px solid #E2E8F0",fontSize:14,color:"#1E293B",outline:"none",background:"#F8FAFC",transition:"border-color 0.2s"};
-const labS={display:"block",fontSize:10,fontWeight:600,color:"#64748B",marginBottom:2};
+const labS={display:"block",fontSize:12,fontWeight:600,color:"#64748B",marginBottom:2};
 const btnS={padding:"9px 16px",borderRadius:8,border:"none",fontWeight:600,fontSize:13,cursor:"pointer",transition:"all 0.15s"};
-const closeS={border:"none",background:"none",fontSize:18,cursor:"pointer",color:"#94A3B8",padding:4};
-const navS={border:"none",background:"#F1F5F9",borderRadius:7,width:30,height:30,cursor:"pointer",fontSize:13,color:"#475569",display:"flex",alignItems:"center",justifyContent:"center"};
+const closeS={border:"none",background:"none",fontSize:18,cursor:"pointer",color:"#64748B",minWidth:44,minHeight:44,margin:"-10px -10px -10px 0"};
+const headBtnS={display:"flex",alignItems:"center",gap:6,minHeight:36,padding:"0 12px",border:"none",borderRadius:18,background:"rgba(255,255,255,0.12)",color:"#E2E8F0",fontSize:13,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap"};
+const navS={border:"none",background:"#F1F5F9",borderRadius:8,width:40,height:40,cursor:"pointer",fontSize:13,color:"#475569",display:"flex",alignItems:"center",justifyContent:"center"};
 const modalOverlay={position:"fixed",inset:0,background:"rgba(0,0,0,0.45)",backdropFilter:"blur(4px)",display:"flex",justifyContent:"center",alignItems:"center",zIndex:200,padding:12};
 const modalCont={background:"#fff",borderRadius:18,padding:20,width:"100%",maxWidth:440,maxHeight:"88vh",overflow:"auto",boxShadow:"0 20px 60px rgba(0,0,0,0.25)"};
-const attachBtnS={padding:"6px 10px",borderRadius:6,border:"2px dashed #CBD5E1",background:"#fff",color:"#64748B",fontSize:10,fontWeight:600,cursor:"pointer"};
+const attachBtnS={padding:"6px 10px",borderRadius:6,border:"2px dashed #CBD5E1",background:"#fff",color:"#64748B",fontSize:11,fontWeight:600,cursor:"pointer"};
 const searchResultS={display:"flex",alignItems:"center",gap:6,padding:"7px 8px",cursor:"pointer",borderRadius:6,fontSize:12,color:"#1E293B",borderBottom:"1px solid #F8FAFC",transition:"background 0.12s"};
 
     const root = ReactDOM.createRoot(document.getElementById('root'));

@@ -1,0 +1,7 @@
+.vercel
+.env*
+node_modules
+_backup_local_0826
+.playwright-mcp
+.DS_Store
+.serena
