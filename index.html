@@ -534,40 +534,41 @@ function SettingsModal({onClose,events,todos,routines,savedItems,routineItems,to
 // ─── 주간 표 (두레이 일정) ───
 const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const addD=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return ymdOf(d);};
-const mondayOf=s=>addD(s,-((new Date(s+"T00:00:00").getDay()+6)%7));
 const mdOf=s=>`${+s.slice(5,7)}/${+s.slice(8,10)}`;
-// 범위와 겹치는 일정을 주 단위로 묶는다. 여러 날 일정은 시작일(범위 전에 시작했으면 범위 첫날)에 한 줄만 둔다.
+// 시작일부터 7일씩 묶고, 날짜마다 그날에 걸친 일정을 시간순으로 넣는다. 여러 날 일정은 걸친 날마다 들어간다.
 function weekRows(evs,start,weeks){
-  const end=addD(start,weeks*7-1);
-  const all=evs.filter(e=>e.date<=end&&(e.endDate||e.date)>=start).map(e=>({...e,day:e.date<start?start:e.date}))
-    .sort((a,b)=>(a.day+(a.allDay?"":a.time||"")).localeCompare(b.day+(b.allDay?"":b.time||"")));
-  // 여러 캘린더에 같이 올라간 회의(날짜, 시간, 제목이 같음)는 한 줄로 합치고 캘린더 이름만 모은다.
+  // 여러 캘린더에 같이 올라간 회의(날짜, 시간, 제목이 같음)는 하나로 합치고 캘린더 이름만 모은다.
   const seen=new Map();
-  for(const r of all){
-    const k=[r.day,r.endDate||"",r.allDay?"":r.time||"",r.endTime||"",(r.title||"").trim()].join("|"),p=seen.get(k);
+  for(const r of evs){
+    const k=[r.date,r.endDate||"",r.allDay?"":r.time||"",r.endTime||"",(r.title||"").trim()].join("|"),p=seen.get(k);
     if(!p)seen.set(k,{...r,cals:r.calendarName?[r.calendarName]:[]});
     else if(r.calendarName&&!p.cals.includes(r.calendarName))p.cals.push(r.calendarName);
   }
-  const rows=[...seen.values()];
-  return Array.from({length:weeks},(_,i)=>{const s=addD(start,i*7),e=addD(s,6);return{start:s,end:e,rows:rows.filter(r=>r.day>=s&&r.day<=e)};});
+  const all=[...seen.values()],tk=e=>e.allDay?"":e.time||"";
+  return Array.from({length:weeks},(_,i)=>{
+    const s=addD(start,i*7),e=addD(s,6);
+    const days=Array.from({length:7},(_,j)=>{const day=addD(s,j);
+      return{day,rows:all.filter(x=>x.date<=day&&(x.endDate||x.date)>=day).sort((x,y)=>tk(x).localeCompare(tk(y)))};});
+    return{start:s,end:e,days,count:all.filter(x=>x.date<=e&&(x.endDate||x.date)>=s).length};
+  });
 }
-console.assert(mondayOf("2026-12-06")==="2026-11-30"&&mondayOf("2026-12-07")==="2026-12-07","mondayOf");
-console.assert(weekRows([{date:"2026-12-05",endDate:"2026-12-08"},{date:"2026-12-14"}],"2026-12-07",1)[0].rows.length===1,"weekRows");
-console.assert((r=>r.length===2&&r[0].cals.join()==="A,B")(weekRows([{date:"2026-12-07",time:"09:00",title:"회의",calendarName:"A"},{date:"2026-12-07",time:"09:00",title:"회의 ",calendarName:"B"},{date:"2026-12-07",time:"10:00",title:"회의",calendarName:"A"}],"2026-12-07",1)[0].rows),"weekRows 중복");
+console.assert((w=>w.days.length===7&&w.count===3&&w.days[0].rows.map(r=>r.title).join()==="휴가,회의,점심"&&w.days[0].rows[1].cals.join()==="A,B"&&w.days[1].rows.length===1&&w.days[2].rows.length===0)
+  (weekRows([{date:"2026-12-07",time:"12:00",title:"점심"},{date:"2026-12-07",time:"09:00",title:"회의",calendarName:"A"},{date:"2026-12-07",time:"09:00",title:"회의 ",calendarName:"B"},
+    {date:"2026-12-05",endDate:"2026-12-08",allDay:true,title:"휴가"},{date:"2026-12-14",title:"다음 주"}],"2026-12-07",1)[0]),"weekRows");
 
-function WeekTable({events,onOpen}){
+function WeekTable({events,onOpen,onAddTodo,added}){
   const[weeks,setWeeks]=useState(()=>ld("bp-week-span",1));
-  const[off,setOff]=useState(0);
   const[hidden,setHidden]=useState(()=>ld("bp-week-hidden",[]));
   const[det,setDet]=useState(()=>ld("bp-dooray-detail",{}));
   const[open,setOpen]=useState(null);
   const[err,setErr]=useState("");
-  const start=addD(mondayOf(ymdOf(new Date())),off*7);
+  const today=ymdOf(new Date());
+  const start=today; // 지난 날짜는 보여 주지 않는다. 날이 바뀌면 시작일도 따라 바뀐다.
   const cals=[...new Set(events.map(e=>e.calendarName).filter(Boolean))].sort();
   const groups=weekRows(events.filter(e=>!hidden.includes(e.calendarName)),start,weeks);
   // 참석자와 본문은 목록에 없어 일정마다 상세를 받아 온다. 받은 것은 저장해 두고 두레이에서 수정된 것만 다시 받는다.
   useEffect(()=>{
-    const q=groups.flatMap(g=>g.rows).filter(e=>!det[e.doorayId]||det[e.doorayId].u!==(e.updatedAt||""));
+    const q=[...new Map(groups.flatMap(g=>g.days).flatMap(d=>d.rows).map(e=>[e.doorayId,e])).values()].filter(e=>!det[e.doorayId]||det[e.doorayId].u!==(e.updatedAt||""));
     if(!q.length)return;
     const live=new Set(events.map(e=>e.doorayId));
     const st={stop:false};setErr("");
@@ -591,11 +592,7 @@ function WeekTable({events,onOpen}){
         <div role="group" aria-label="범위" style={{display:"flex",gap:4}}>
           {[1,2,3,4].map(n=><button key={n} aria-pressed={weeks===n} style={segS(weeks===n)} onClick={()=>{setWeeks(n);sv("bp-week-span",n);}}>{n}주</button>)}
         </div>
-        <div style={{display:"flex",gap:4,marginLeft:"auto"}}>
-          <button aria-label="이전 주" style={segS(false)} onClick={()=>setOff(off-1)}>‹</button>
-          <button style={segS(false)} disabled={off===0} onClick={()=>setOff(0)}>이번 주</button>
-          <button aria-label="다음 주" style={segS(false)} onClick={()=>setOff(off+1)}>›</button>
-        </div>
+        <span style={{marginLeft:"auto",fontSize:14,color:"#64748B"}}>오늘부터 {mdOf(addD(start,weeks*7-1))}까지</span>
       </div>
       {cals.length>1&&<div role="group" aria-label="캘린더" style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
         {cals.map(c=>{const on=!hidden.includes(c);return <button key={c} aria-pressed={on} onClick={()=>{const n=on?[...hidden,c]:hidden.filter(x=>x!==c);setHidden(n);sv("bp-week-hidden",n);}}
@@ -603,32 +600,37 @@ function WeekTable({events,onOpen}){
       </div>}
       {err&&<p role="status" style={{margin:"8px 0 0",fontSize:13,color:"#B45309"}}>참석자와 목적을 불러오지 못했습니다: {err}</p>}
       {events.length===0&&<p style={{margin:"12px 0 0",fontSize:14,color:"#64748B"}}>두레이 일정이 없습니다. 로그인하면 두레이 캘린더를 불러옵니다.</p>}
-      <table className="bp-wk">
-        <thead><tr><th>날짜</th><th>시간</th><th>제목</th><th>장소</th><th>참석자</th><th>목적</th></tr></thead>
-        {groups.map(g=><tbody key={g.start}>
-          <tr className="bp-wk-h"><th colSpan={6} scope="rowgroup">{+g.start.slice(5,7)}월 {+g.start.slice(8,10)}일 ~ {+g.end.slice(5,7)}월 {+g.end.slice(8,10)}일<span> {g.rows.length}건</span></th></tr>
-          {g.rows.length===0&&<tr><td colSpan={6} style={{color:"#94A3B8"}}>일정 없음</td></tr>}
-          {g.rows.map(e=>{const d=det[e.doorayId],k=e.id+e.date+e.time,isOpen=open===k;
-            const last=e.endDate&&e.endDate!==e.date?e.endDate:"";
-            return <React.Fragment key={k}>
-              <tr className={isOpen?"bp-wk-open":""}>
-                <td data-l="날짜" className="bp-wk-nw">{mdOf(e.date)} ({DAYS_KR[new Date(e.date+"T00:00:00").getDay()]}){last?` ~ ${mdOf(last)}`:""}</td>
-                <td data-l="시간" className="bp-wk-nw">{e.allDay?"종일":e.time+(e.endTime?` ~ ${e.endTime}`:"")}</td>
-                <td className="bp-wk-t"><button aria-expanded={isOpen} onClick={()=>setOpen(isOpen?null:k)}>{e.title}</button>{cals.length>1&&e.cals.length?<small>{e.cals.join(" · ")}</small>:null}</td>
-                <td data-l="장소">{e.location||null}</td>
-                <td data-l="참석자">{d?(short(d.attendees)||null):<span className="bp-wk-wait">…</span>}</td>
-                <td data-l="목적">{d?(d.memo?<span className="bp-wk-clamp">{d.memo}</span>:null):<span className="bp-wk-wait">…</span>}</td>
-              </tr>
-              {isOpen&&<tr className="bp-wk-more"><td colSpan={6}>
-                {d&&d.organizer&&<p><b>주최</b> {d.organizer}</p>}
-                {d&&d.attendees&&<p><b>참석자</b> {d.attendees}</p>}
-                {d&&d.memo&&<p style={{whiteSpace:"pre-wrap"}}><b>목적</b> {d.memo}</p>}
-                {d&&!d.organizer&&!d.attendees&&!d.memo&&<p style={{color:"#64748B"}}>{d.fail?"상세 내용을 불러오지 못했습니다.":"참석자와 본문이 입력되지 않은 일정입니다."}</p>}
-                <button style={segS(false)} onClick={()=>onOpen(e)}>일정 열기</button>
-              </td></tr>}
-            </React.Fragment>;})}
-        </tbody>)}
-      </table>
+      {groups.map(g=>{
+        return <section key={g.start}>
+          <h3 className="bp-wk-h">{+g.start.slice(5,7)}월 {+g.start.slice(8,10)}일 ~ {+g.end.slice(5,7)}월 {+g.end.slice(8,10)}일<span>{g.count}건</span></h3>
+          {g.days.map(({day,rows})=>{const dow=new Date(day+"T00:00:00").getDay();
+            return <div key={day} className={"bp-wk-day"+(day===today?" bp-wk-today":"")+(dow===0?" bp-wk-sun":"")}>
+              <div className="bp-wk-date"><b>{+day.slice(8,10)}</b><span>{DAYS_KR[dow]}요일</span>{day===today&&<em>오늘</em>}<small>{+day.slice(5,7)}월 · {rows.length?rows.length+"건":"일정 없음"}</small></div>
+              {rows.length>0&&<table className="bp-wk" aria-label={`${mdOf(day)} ${DAYS_KR[dow]}요일 일정`}><tbody>
+                {rows.map(e=>{const d=det[e.doorayId],k=day+e.id+e.date+e.time,isOpen=open===k;
+                  const last=e.endDate&&e.endDate!==e.date?e.endDate:"";
+                  return <React.Fragment key={k}>
+                    <tr className={isOpen?"bp-wk-open":""}>
+                      <td className="c1">{e.allDay?"종일":e.time+(e.endTime?` ~ ${e.endTime}`:"")}{last?<small>{mdOf(e.date)} ~ {mdOf(last)}</small>:null}</td>
+                      <td className="bp-wk-t"><button aria-expanded={isOpen} onClick={()=>setOpen(isOpen?null:k)}>{e.title}</button>{cals.length>1&&e.cals.length?<small>{e.cals.join(" · ")}</small>:null}</td>
+                      <td className="c3" data-l="장소">{e.location||null}</td>
+                      <td className="c4" data-l="참석자">{d?(short(d.attendees)||null):<span className="bp-wk-wait">…</span>}</td>
+                      <td className="c5" data-l="목적">{d?(d.memo?<span className="bp-wk-clamp">{d.memo}</span>:null):<span className="bp-wk-wait">…</span>}</td>
+                      <td className="bp-wk-add">{added.has(e.doorayId+e.date)
+                        ?<button disabled>할 일에 추가됨</button>
+                        :<button aria-label={`${e.title} 할 일에 추가`} onClick={()=>onAddTodo(e,d)}>할 일에 추가</button>}</td>
+                    </tr>
+                    {isOpen&&<tr className="bp-wk-more"><td colSpan={6}>
+                      {d&&d.organizer&&<p><b>주최</b> {d.organizer}</p>}
+                      {d&&d.attendees&&<p><b>참석자</b> {d.attendees}</p>}
+                      {d&&d.memo&&<p style={{whiteSpace:"pre-wrap"}}><b>목적</b> {d.memo}</p>}
+                      {d&&!d.organizer&&!d.attendees&&!d.memo&&<p style={{color:"#64748B"}}>{d.fail?"상세 내용을 불러오지 못했습니다.":"참석자와 본문이 입력되지 않은 일정입니다."}</p>}
+                      <button style={segS(false)} onClick={()=>onOpen(e)}>일정 열기</button>
+                    </td></tr>}
+                  </React.Fragment>;})}
+              </tbody></table>}
+            </div>;})}
+        </section>;})}
     </div>
   );
 }
@@ -1522,6 +1524,14 @@ function BizPlanner(){
     closeEF();
   };
   const saveTd=td=>{persist("bp-todos",editTd?todos.map(t=>t.id===td.id?td:t):[...todos,td],setTodos);setShowTF(false);setEditTd(null);};
+  // 주간 표의 일정을 할 일 목록 맨 끝에 추가한다. 같은 일정은 한 번만.
+  const addTodoFromEv=(e,d)=>{
+    const key=e.doorayId+e.date;
+    if(todos.some(t=>t.srcEv===key)){setToast("이미 할 일에 있습니다");return;}
+    const notes=[`${mdOf(e.date)} ${e.allDay?"종일":e.time+(e.endTime?` ~ ${e.endTime}`:"")}`,e.location&&`장소: ${e.location}`,d&&d.attendees&&`참석자: ${d.attendees}`,d&&d.memo].filter(Boolean).join("\n");
+    persist("bp-todos",[...todos,{id:uid(),title:e.title,priority:"medium",createdDate:TODAY,completed:false,completedDate:null,category:"업무",notes,dueDate:e.date,srcEv:key}],setTodos);
+    setToast(`할 일에 추가했습니다: ${e.title}`);
+  };
   const delTd=id=>{persist("bp-todos",todos.filter(t=>t.id!==id),setTodos);setShowTF(false);setEditTd(null);};
   // ─── Todo archive (완료 할일 별도 보관) ───
   const archiveTd=ids=>{const set=new Set(Array.isArray(ids)?ids:[ids]);const now=new Date().toISOString();
@@ -1662,7 +1672,7 @@ function BizPlanner(){
           {[["cal","달력"],["week","주간 표"]].map(([k,l])=><button key={k} aria-pressed={schedView===k} onClick={()=>{setSchedView(k);sv("bp-sched-view",k);}}
             style={{flex:1,maxWidth:160,minHeight:40,borderRadius:8,border:"1px solid "+(schedView===k?"#0F172A":"#CBD5E1"),background:schedView===k?"#0F172A":"#fff",color:schedView===k?"#fff":"#334155",fontSize:14,fontWeight:600,cursor:"pointer"}}>{l}</button>)}
         </div>}
-        {tab==="schedule"&&schedView==="week"&&<WeekTable events={dEvents} onOpen={e=>{setEditEv(e);setShowEF(true);}}/>}
+        {tab==="schedule"&&schedView==="week"&&<WeekTable events={dEvents} onOpen={e=>{setEditEv(e);setShowEF(true);}} onAddTodo={addTodoFromEv} added={new Set(todos.map(t=>t.srcEv).filter(Boolean))}/>}
         {tab==="schedule"&&schedView!=="week"&&<div className="bp-schedule"><div>
           <Dashboard events={evAll} todos={todos}/>
           <CountdownAlarm events={evAll}/>
@@ -1849,33 +1859,46 @@ function BizPlanner(){
         .bp-main-content{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}
         .bp-head .bp-main-content{padding-left:0!important;padding-right:0!important}
         .bp-strip{background:#fff;border-bottom:1px solid #E2E8F0;padding:8px 0;font-variant-numeric:tabular-nums}
-        .bp-wk{width:100%;margin-top:12px;border-collapse:collapse;background:#fff;border:1px solid #E2E8F0;font-size:14px;color:#1E293B;font-variant-numeric:tabular-nums}
-        .bp-wk th,.bp-wk td{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #E2E8F0;line-height:1.45}
-        .bp-wk thead th{font-size:12px;font-weight:600;color:#64748B;background:#F8FAFC}
-        .bp-wk-h th{background:#F1F5F9;font-size:13px;font-weight:700;color:#0F172A}
-        .bp-wk-h th span{font-weight:400;color:#64748B;margin-left:6px}
-        .bp-wk-nw{white-space:nowrap}
-        .bp-wk-t button{border:none;background:none;padding:0;font:inherit;font-weight:600;color:#0F172A;text-align:left;cursor:pointer}
+        .bp-wk-h{margin:20px 0 10px;font-size:18px;font-weight:700;color:#0F172A}
+        .bp-wk-h span{font-weight:400;color:#64748B;margin-left:8px}
+        .bp-wk-date:last-child{border-bottom:none}
+        .bp-wk-day{background:#fff;border:1px solid #E2E8F0;border-radius:12px;margin-bottom:12px;overflow:hidden}
+        .bp-wk-today{border-color:#1D4ED8}
+        .bp-wk-date{display:flex;align-items:baseline;gap:8px;padding:10px 14px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;color:#0F172A}
+        .bp-wk-date b{font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}
+        .bp-wk-date span{font-size:22px;font-weight:600}
+        .bp-wk-date em{font-style:normal;font-size:16px;font-weight:700;color:#fff;background:#1D4ED8;border-radius:5px;padding:1px 7px}
+        .bp-wk-date small{margin-left:auto;font-size:18px;color:#64748B}
+        .bp-wk-sun .bp-wk-date b,.bp-wk-sun .bp-wk-date span{color:#DC2626}
+        /* 본문 글자는 이전(14px)의 두 배. 글자가 커서 열을 나누지 않고 일정마다 세로로 쌓는다. */
+        .bp-wk,.bp-wk tbody{display:block;width:100%}
+        .bp-wk{font-size:28px;line-height:1.4;color:#1E293B;font-variant-numeric:tabular-nums}
+        .bp-wk tr{display:block;padding:12px 14px;border-bottom:1px solid #E2E8F0}
+        .bp-wk tr:last-child{border-bottom:none}
+        .bp-wk td{display:block;padding:2px 0;overflow-wrap:anywhere}
+        .bp-wk td:empty{display:none}
+        .bp-wk td.c1{color:#1D4ED8;font-weight:700}
+        .bp-wk td small{font-size:24px;font-weight:400;color:#64748B}
+        .bp-wk td.c1 small{margin-left:12px}
+        .bp-wk-t small{display:block}
+        .bp-wk-t button{border:none;background:none;padding:0;font:inherit;font-weight:700;color:#0F172A;text-align:left;cursor:pointer}
         .bp-wk-t button:hover{text-decoration:underline}
-        .bp-wk-t small{display:block;font-size:12px;color:#64748B}
+        .bp-wk td[data-l]{display:flex;gap:12px}
+        .bp-wk td[data-l]:empty{display:none}
+        .bp-wk td[data-l]::before{content:attr(data-l);flex:none;width:3.2em;font-size:24px;line-height:39px;color:#64748B}
         .bp-wk-wait{color:#94A3B8}
-        .bp-wk-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
-        .bp-wk-open td{border-bottom:none}
-        .bp-wk-more td{background:#F8FAFC}
-        .bp-wk-more p{margin:0 0 6px}
-        .bp-wk-more b{display:inline-block;min-width:48px;font-size:12px;color:#64748B}
-        @media(max-width:767px){
-          .bp-wk thead{display:none}
-          .bp-wk tr{display:block;padding:8px 12px;border-bottom:1px solid #E2E8F0}
-          .bp-wk tr.bp-wk-h{padding:0}
-          .bp-wk tr.bp-wk-open{border-bottom:none}
-          .bp-wk td,.bp-wk tr:not(.bp-wk-h) th{display:block;padding:1px 0;border:none}
-          .bp-wk-h th{display:block}
-          .bp-wk td.bp-wk-nw{display:inline-block;margin-right:10px;color:#475569}
-          .bp-wk td[data-l="장소"]:not(:empty)::before,.bp-wk td[data-l="참석자"]:not(:empty)::before,.bp-wk td[data-l="목적"]:not(:empty)::before{content:attr(data-l);display:inline-block;min-width:48px;font-size:12px;color:#64748B}
-          .bp-wk td:empty{display:none}
-          .bp-wk-t button{font-size:15px;padding:4px 0}
-          .bp-wk-clamp{display:inline}
+        .bp-wk td.bp-wk-add{padding-top:8px}
+        .bp-wk-add button{min-height:44px;padding:0 16px;border:1px solid #1D4ED8;border-radius:8px;background:#fff;color:#1D4ED8;font-size:18px;font-weight:600;cursor:pointer}
+        .bp-wk-add button:disabled{border-color:#CBD5E1;color:#94A3B8;cursor:default}
+        .bp-wk-clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+        .bp-wk tr.bp-wk-open{border-bottom:none;padding-bottom:4px}
+        .bp-wk-more{background:#F8FAFC}
+        .bp-wk-more p{margin:0 0 8px}
+        .bp-wk-more b{display:inline-block;min-width:3.2em;margin-right:12px;font-size:24px;font-weight:400;color:#64748B}
+        @media(min-width:768px){
+          .bp-wk tr:not(.bp-wk-more){display:grid;grid-template-columns:240px minmax(0,1fr);column-gap:16px}
+          .bp-wk td.c1{grid-column:1;grid-row:1 / span 4}
+          .bp-wk td:not(.c1){grid-column:2}
         }
         .bp-tabs{position:fixed;left:0;right:0;bottom:0;z-index:95;display:flex;background:#fff;border-top:1px solid #E2E8F0;padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
         .bp-tab{flex:1;min-width:0;min-height:54px;border:none;background:none;color:#64748B;font-size:13px;font-weight:600;cursor:pointer;position:relative;white-space:nowrap;padding:0}

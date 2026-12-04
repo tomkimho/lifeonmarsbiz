@@ -5,3 +5,5 @@ _backup_local_0826
 .playwright-mcp
 .DS_Store
 .serena
+stackhawk.yml
+stackhawk-openapi.yaml
