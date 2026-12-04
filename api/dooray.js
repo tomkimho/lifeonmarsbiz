@@ -148,6 +148,7 @@ function mapEvent(ev) {
     readOnly: recurring || !general, // 반복 일정과 프로젝트 업무는 두레이에서만 수정
     status: (ev.me && ev.me.status) || "",
     meetUrl: (ev.conferencing && ev.conferencing.url) || "",
+    updatedAt: ev.updatedAt || "",
   };
 }
 

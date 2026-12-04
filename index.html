@@ -531,6 +531,99 @@ function SettingsModal({onClose,events,todos,routines,savedItems,routineItems,to
 }
 
 // ─── Calendar ───
+// ─── 주간 표 (두레이 일정) ───
+const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const addD=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return ymdOf(d);};
+const mondayOf=s=>addD(s,-((new Date(s+"T00:00:00").getDay()+6)%7));
+const mdOf=s=>`${+s.slice(5,7)}/${+s.slice(8,10)}`;
+// 범위와 겹치는 일정을 주 단위로 묶는다. 여러 날 일정은 시작일(범위 전에 시작했으면 범위 첫날)에 한 줄만 둔다.
+function weekRows(evs,start,weeks){
+  const end=addD(start,weeks*7-1);
+  const rows=evs.filter(e=>e.date<=end&&(e.endDate||e.date)>=start).map(e=>({...e,day:e.date<start?start:e.date}))
+    .sort((a,b)=>(a.day+(a.allDay?"":a.time||"")).localeCompare(b.day+(b.allDay?"":b.time||"")));
+  return Array.from({length:weeks},(_,i)=>{const s=addD(start,i*7),e=addD(s,6);return{start:s,end:e,rows:rows.filter(r=>r.day>=s&&r.day<=e)};});
+}
+console.assert(mondayOf("2026-12-06")==="2026-11-30"&&mondayOf("2026-12-07")==="2026-12-07","mondayOf");
+console.assert(weekRows([{date:"2026-12-05",endDate:"2026-12-08"},{date:"2026-12-14"}],"2026-12-07",1)[0].rows.length===1,"weekRows");
+
+function WeekTable({events,onOpen}){
+  const[weeks,setWeeks]=useState(()=>ld("bp-week-span",1));
+  const[off,setOff]=useState(0);
+  const[hidden,setHidden]=useState(()=>ld("bp-week-hidden",[]));
+  const[det,setDet]=useState(()=>ld("bp-dooray-detail",{}));
+  const[open,setOpen]=useState(null);
+  const[err,setErr]=useState("");
+  const start=addD(mondayOf(ymdOf(new Date())),off*7);
+  const cals=[...new Set(events.map(e=>e.calendarName).filter(Boolean))].sort();
+  const groups=weekRows(events.filter(e=>!hidden.includes(e.calendarName)),start,weeks);
+  // 참석자와 본문은 목록에 없어 일정마다 상세를 받아 온다. 받은 것은 저장해 두고 두레이에서 수정된 것만 다시 받는다.
+  useEffect(()=>{
+    const q=groups.flatMap(g=>g.rows).filter(e=>!det[e.doorayId]||det[e.doorayId].u!==(e.updatedAt||""));
+    if(!q.length)return;
+    const live=new Set(events.map(e=>e.doorayId));
+    const st={stop:false};setErr("");
+    const run=async()=>{while(q.length&&!st.stop){
+      const e=q.shift();
+      const r=await doorayCall("detail",{params:{calendarId:e.calendarId,doorayId:e.doorayId}});
+      if(st.stop)return;
+      if(!r.ok&&["login","network","dooray_busy","dooray_auth","config","forbidden"].includes(r.code)){st.stop=true;setErr(r.error);return;}
+      setDet(p=>{const n={...p,[e.doorayId]:{u:e.updatedAt||"",memo:r.memo||"",attendees:r.attendees||"",organizer:r.organizer||"",fail:!r.ok}};
+        sv("bp-dooray-detail",Object.fromEntries(Object.entries(n).filter(([k,v])=>!v.fail&&live.has(k))));return n;});
+    }};
+    // ponytail: 동시 4건. 두레이가 요청 제한으로 막으면 멈추고 다음 동기화 때 이어 받는다.
+    for(let i=0;i<4;i++)run();
+    return()=>{st.stop=true;};
+  },[start,weeks,hidden.join("|"),events]);
+  const segS=on=>({minHeight:40,padding:"0 14px",border:"1px solid "+(on?"#0F172A":"#CBD5E1"),background:on?"#0F172A":"#fff",color:on?"#fff":"#334155",borderRadius:8,fontSize:14,fontWeight:600,cursor:"pointer"});
+  const short=a=>{const l=a.split(", ").filter(Boolean);return l.length>5?l.slice(0,5).join(", ")+` 외 ${l.length-5}명`:l.join(", ");};
+  return(
+    <div style={{marginTop:12}}>
+      <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center"}}>
+        <div role="group" aria-label="범위" style={{display:"flex",gap:4}}>
+          {[1,2,3,4].map(n=><button key={n} aria-pressed={weeks===n} style={segS(weeks===n)} onClick={()=>{setWeeks(n);sv("bp-week-span",n);}}>{n}주</button>)}
+        </div>
+        <div style={{display:"flex",gap:4,marginLeft:"auto"}}>
+          <button aria-label="이전 주" style={segS(false)} onClick={()=>setOff(off-1)}>‹</button>
+          <button style={segS(false)} disabled={off===0} onClick={()=>setOff(0)}>이번 주</button>
+          <button aria-label="다음 주" style={segS(false)} onClick={()=>setOff(off+1)}>›</button>
+        </div>
+      </div>
+      {cals.length>1&&<div role="group" aria-label="캘린더" style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
+        {cals.map(c=>{const on=!hidden.includes(c);return <button key={c} aria-pressed={on} onClick={()=>{const n=on?[...hidden,c]:hidden.filter(x=>x!==c);setHidden(n);sv("bp-week-hidden",n);}}
+          style={{minHeight:36,padding:"0 12px",borderRadius:18,border:"1px solid "+(on?"#1D4ED8":"#CBD5E1"),background:on?"#EFF6FF":"#fff",color:on?"#1D4ED8":"#94A3B8",fontSize:13,fontWeight:600,cursor:"pointer",textDecoration:on?"none":"line-through"}}>{c}</button>;})}
+      </div>}
+      {err&&<p role="status" style={{margin:"8px 0 0",fontSize:13,color:"#B45309"}}>참석자와 목적을 불러오지 못했습니다: {err}</p>}
+      {events.length===0&&<p style={{margin:"12px 0 0",fontSize:14,color:"#64748B"}}>두레이 일정이 없습니다. 로그인하면 두레이 캘린더를 불러옵니다.</p>}
+      <table className="bp-wk">
+        <thead><tr><th>날짜</th><th>시간</th><th>제목</th><th>장소</th><th>참석자</th><th>목적</th></tr></thead>
+        {groups.map(g=><tbody key={g.start}>
+          <tr className="bp-wk-h"><th colSpan={6} scope="rowgroup">{+g.start.slice(5,7)}월 {+g.start.slice(8,10)}일 ~ {+g.end.slice(5,7)}월 {+g.end.slice(8,10)}일<span> {g.rows.length}건</span></th></tr>
+          {g.rows.length===0&&<tr><td colSpan={6} style={{color:"#94A3B8"}}>일정 없음</td></tr>}
+          {g.rows.map(e=>{const d=det[e.doorayId],k=e.id+e.date+e.time,isOpen=open===k;
+            const last=e.endDate&&e.endDate!==e.date?e.endDate:"";
+            return <React.Fragment key={k}>
+              <tr className={isOpen?"bp-wk-open":""}>
+                <td data-l="날짜" className="bp-wk-nw">{mdOf(e.date)} ({DAYS_KR[new Date(e.date+"T00:00:00").getDay()]}){last?` ~ ${mdOf(last)}`:""}</td>
+                <td data-l="시간" className="bp-wk-nw">{e.allDay?"종일":e.time+(e.endTime?` ~ ${e.endTime}`:"")}</td>
+                <td className="bp-wk-t"><button aria-expanded={isOpen} onClick={()=>setOpen(isOpen?null:k)}>{e.title}</button>{cals.length>1&&e.calendarName?<small>{e.calendarName}</small>:null}</td>
+                <td data-l="장소">{e.location||null}</td>
+                <td data-l="참석자">{d?(short(d.attendees)||null):<span className="bp-wk-wait">…</span>}</td>
+                <td data-l="목적">{d?(d.memo?<span className="bp-wk-clamp">{d.memo}</span>:null):<span className="bp-wk-wait">…</span>}</td>
+              </tr>
+              {isOpen&&<tr className="bp-wk-more"><td colSpan={6}>
+                {d&&d.organizer&&<p><b>주최</b> {d.organizer}</p>}
+                {d&&d.attendees&&<p><b>참석자</b> {d.attendees}</p>}
+                {d&&d.memo&&<p style={{whiteSpace:"pre-wrap"}}><b>목적</b> {d.memo}</p>}
+                {d&&!d.organizer&&!d.attendees&&!d.memo&&<p style={{color:"#64748B"}}>{d.fail?"상세 내용을 불러오지 못했습니다.":"참석자와 본문이 입력되지 않은 일정입니다."}</p>}
+                <button style={segS(false)} onClick={()=>onOpen(e)}>일정 열기</button>
+              </td></tr>}
+            </React.Fragment>;})}
+        </tbody>)}
+      </table>
+    </div>
+  );
+}
+
 function Calendar({currentDate,selectedDate,onSelectDate,events,onMonthChange,onToday}){
   const yr=currentDate.getFullYear(),mo=currentDate.getMonth();
   const fd=new Date(yr,mo,1).getDay(),dim=new Date(yr,mo+1,0).getDate();
@@ -1058,6 +1151,7 @@ function BizPlanner(){
   const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
   const[todoSort,setTodoSort]=useState("priority");const[globalSearch,setGlobalSearch]=useState(false);
   const[dEvents,setDEvents]=useState(()=>ld("bp-dooray-events",[]));
+  const[schedView,setSchedView]=useState(()=>ld("bp-sched-view","cal"));
   const[dooray,setDooray]=useState(()=>({st:"idle",error:"",at:ld("bp-dooray-at",null),calendars:[]}));
   const doorayRun=useRef({busy:false,last:0});
   const[toast,setToast]=useState("");
@@ -1555,7 +1649,12 @@ function BizPlanner(){
         {tab==="routine"&&<RoutineTab routines={routines} onToggle={toggleRoutine} today={TODAY} items={routineItems} onUpdateItems={updateRoutineItems}/>}
 
         {/* ═══ SCHEDULE ═══ */}
-        {tab==="schedule"&&<div className="bp-schedule"><div>
+        {tab==="schedule"&&<div role="group" aria-label="보기" style={{display:"flex",gap:4,marginTop:12}}>
+          {[["cal","달력"],["week","주간 표"]].map(([k,l])=><button key={k} aria-pressed={schedView===k} onClick={()=>{setSchedView(k);sv("bp-sched-view",k);}}
+            style={{flex:1,maxWidth:160,minHeight:40,borderRadius:8,border:"1px solid "+(schedView===k?"#0F172A":"#CBD5E1"),background:schedView===k?"#0F172A":"#fff",color:schedView===k?"#fff":"#334155",fontSize:14,fontWeight:600,cursor:"pointer"}}>{l}</button>)}
+        </div>}
+        {tab==="schedule"&&schedView==="week"&&<WeekTable events={dEvents} onOpen={e=>{setEditEv(e);setShowEF(true);}}/>}
+        {tab==="schedule"&&schedView!=="week"&&<div className="bp-schedule"><div>
           <Dashboard events={evAll} todos={todos}/>
           <CountdownAlarm events={evAll}/>
           <Calendar currentDate={curDate} selectedDate={selDate} onSelectDate={setSelDate} events={evAll}
@@ -1741,6 +1840,34 @@ function BizPlanner(){
         .bp-main-content{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}
         .bp-head .bp-main-content{padding-left:0!important;padding-right:0!important}
         .bp-strip{background:#fff;border-bottom:1px solid #E2E8F0;padding:8px 0;font-variant-numeric:tabular-nums}
+        .bp-wk{width:100%;margin-top:12px;border-collapse:collapse;background:#fff;border:1px solid #E2E8F0;font-size:14px;color:#1E293B;font-variant-numeric:tabular-nums}
+        .bp-wk th,.bp-wk td{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #E2E8F0;line-height:1.45}
+        .bp-wk thead th{font-size:12px;font-weight:600;color:#64748B;background:#F8FAFC}
+        .bp-wk-h th{background:#F1F5F9;font-size:13px;font-weight:700;color:#0F172A}
+        .bp-wk-h th span{font-weight:400;color:#64748B;margin-left:6px}
+        .bp-wk-nw{white-space:nowrap}
+        .bp-wk-t button{border:none;background:none;padding:0;font:inherit;font-weight:600;color:#0F172A;text-align:left;cursor:pointer}
+        .bp-wk-t button:hover{text-decoration:underline}
+        .bp-wk-t small{display:block;font-size:12px;color:#64748B}
+        .bp-wk-wait{color:#94A3B8}
+        .bp-wk-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+        .bp-wk-open td{border-bottom:none}
+        .bp-wk-more td{background:#F8FAFC}
+        .bp-wk-more p{margin:0 0 6px}
+        .bp-wk-more b{display:inline-block;min-width:48px;font-size:12px;color:#64748B}
+        @media(max-width:767px){
+          .bp-wk thead{display:none}
+          .bp-wk tr{display:block;padding:8px 12px;border-bottom:1px solid #E2E8F0}
+          .bp-wk tr.bp-wk-h{padding:0}
+          .bp-wk tr.bp-wk-open{border-bottom:none}
+          .bp-wk td,.bp-wk tr:not(.bp-wk-h) th{display:block;padding:1px 0;border:none}
+          .bp-wk-h th{display:block}
+          .bp-wk td.bp-wk-nw{display:inline-block;margin-right:10px;color:#475569}
+          .bp-wk td[data-l="장소"]:not(:empty)::before,.bp-wk td[data-l="참석자"]:not(:empty)::before,.bp-wk td[data-l="목적"]:not(:empty)::before{content:attr(data-l);display:inline-block;min-width:48px;font-size:12px;color:#64748B}
+          .bp-wk td:empty{display:none}
+          .bp-wk-t button{font-size:15px;padding:4px 0}
+          .bp-wk-clamp{display:inline}
+        }
         .bp-tabs{position:fixed;left:0;right:0;bottom:0;z-index:95;display:flex;background:#fff;border-top:1px solid #E2E8F0;padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
         .bp-tab{flex:1;min-width:0;min-height:54px;border:none;background:none;color:#64748B;font-size:13px;font-weight:600;cursor:pointer;position:relative;white-space:nowrap;padding:0}
         .bp-tab[aria-current=page]{color:#1D4ED8}
