@@ -20,7 +20,7 @@
   <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
   <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
   <script type="text/babel">
-    const { useState, useEffect, useCallback, useRef } = React;
+    const { useState, useEffect, useCallback, useRef, useMemo } = React;
 
 
 
@@ -141,18 +141,18 @@ async function driveRestore(token,fileId){
 // ─── Login Screen ───
 function LoginScreen({onLogin,onSkip}){
   return(
-    <div style={{minHeight:"100vh",background:"#0F172A",display:"flex",justifyContent:"center",alignItems:"center",fontFamily:"'Noto Sans KR',sans-serif",padding:20}}>
+    <div style={{minHeight:"100vh",background:"#0F172A",display:"flex",justifyContent:"center",alignItems:"center",fontFamily:"'Noto Sans KR',sans-serif",padding:24}}>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
       <div style={{textAlign:"center",maxWidth:360,width:"100%"}}>
-        <div style={{width:80,height:80,borderRadius:20,background:"#3B82F6",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px",boxShadow:"0 8px 32px rgba(59,130,246,0.4)"}}><span style={{fontSize:54,fontWeight:900,color:"#fff",letterSpacing:"-2px",fontFamily:"Arial Black,sans-serif",textShadow:"0 2px 8px rgba(0,0,0,0.3)"}}>KH</span></div>
+        <div style={{width:80,height:80,borderRadius:20,background:"#1D4ED8",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 24px",boxShadow:"0 8px 32px rgba(59,130,246,0.4)"}}><span style={{fontSize:42,fontWeight:900,color:"#fff",letterSpacing:"-2px",fontFamily:"Arial Black,sans-serif",textShadow:"0 2px 8px rgba(0,0,0,0.3)"}}>KH</span></div>
         <h1 style={{color:"#fff",fontSize:42,fontWeight:800,marginBottom:4,letterSpacing:"-0.5px"}}>김호 정신차려!</h1>
         <p style={{color:"#64748B",fontSize:18,marginBottom:40,letterSpacing:2}}>SMART BUSINESS PLANNER</p>
-        <button onClick={onLogin} style={{display:"flex",alignItems:"center",gap:12,margin:"0 auto",padding:"14px 32px",borderRadius:12,border:"none",background:"#fff",color:"#334155",fontSize:23,fontWeight:600,cursor:"pointer",boxShadow:"0 4px 24px rgba(0,0,0,0.3)",transition:"transform 0.15s",width:"100%",maxWidth:280,justifyContent:"center"}}
+        <button onClick={onLogin} style={{display:"flex",alignItems:"center",gap:12,margin:"0 auto",padding:"16px 32px",borderRadius:12,border:"none",background:"#fff",color:"#1E293B",fontSize:24,fontWeight:600,cursor:"pointer",boxShadow:"0 4px 24px rgba(0,0,0,0.3)",transition:"transform 0.15s",width:"100%",maxWidth:280,justifyContent:"center"}}
           onMouseEnter={e=>e.currentTarget.style.transform="scale(1.02)"} onMouseLeave={e=>e.currentTarget.style.transform="scale(1)"}>
           <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
           Google로 로그인
         </button>
-        <p style={{color:"#475569",fontSize:17,marginTop:28,lineHeight:1.7}}>로그인하면 휴대폰과 PC에서<br/>같은 일정을 볼 수 있습니다</p>
+        <p style={{color:"#475569",fontSize:18,marginTop:24,lineHeight:1.7}}>로그인하면 휴대폰과 PC에서<br/>같은 일정을 볼 수 있습니다</p>
         {onSkip&&<button onClick={onSkip} style={{border:"none",background:"none",color:"#64748B",fontSize:18,cursor:"pointer",marginTop:16,padding:"8px 16px",textDecoration:"underline"}}>로그인 없이 사용 →</button>}
       </div>
     </div>
@@ -162,7 +162,7 @@ function LoginScreen({onLogin,onSkip}){
 // ─── Constants ───
 const DAYS_KR = ["일","월","화","수","목","금","토"];
 const MONTHS_KR = ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"];
-const PRI = { high:{bg:"#FEE2E2",text:"#DC2626",dot:"#EF4444",label:"상"}, medium:{bg:"#FFF7ED",text:"#EA580C",dot:"#F97316",label:"중"}, low:{bg:"#EFF6FF",text:"#2563EB",dot:"#3B82F6",label:"하"} };
+const PRI = { high:{bg:"#FEF2F2",text:"#DC2626",dot:"#DC2626",label:"상"}, medium:{bg:"#FFF7ED",text:"#C2410C",dot:"#C2410C",label:"중"}, low:{bg:"#EFF6FF",text:"#1D4ED8",dot:"#1D4ED8",label:"하"} };
 const CAT = { meeting:{i:"🤝",l:"미팅"}, call:{i:"📞",l:"통화"}, task:{i:"📋",l:"업무"}, travel:{i:"✈️",l:"출장"}, personal:{i:"👤",l:"개인"}, deadline:{i:"⏰",l:"마감"} };
 const ALARM_OPTS = [{v:0,l:"정시"},{v:5,l:"5분 전"},{v:10,l:"10분 전"},{v:15,l:"15분 전"},{v:30,l:"30분 전"},{v:60,l:"1시간 전"},{v:1440,l:"1일 전"}];
 const TODO_CATS = ["업무","개인","프로젝트","연구","기타"];
@@ -231,9 +231,9 @@ function showNotif(title,body){try{if("Notification"in window&&Notification.perm
 function ConfirmDialog({title="삭제할까요?",message,onConfirm,onCancel,action="삭제"}){
   return(
     <div className="bp-overlay" style={modalOverlay} onClick={onCancel}>
-      <div style={{background:"#fff",borderRadius:16,padding:20,width:"100%",maxWidth:340,boxShadow:"0 20px 60px rgba(0,0,0,0.25)"}} onClick={e=>e.stopPropagation()}>
-        <div style={{fontSize:24,fontWeight:700,color:"#1E293B",marginBottom:6,lineHeight:1.5}}>{title}</div>
-        <div style={{fontSize:21,color:"#64748B",marginBottom:20,lineHeight:1.6,wordBreak:"keep-all"}}>{message}</div>
+      <div style={{background:"#fff",borderRadius:12,padding:24,width:"100%",maxWidth:340,boxShadow:"0 20px 60px rgba(0,0,0,0.25)"}} onClick={e=>e.stopPropagation()}>
+        <div style={{fontSize:24,fontWeight:700,color:"#1E293B",marginBottom:8,lineHeight:1.5}}>{title}</div>
+        <div style={{fontSize:21,color:"#64748B",marginBottom:24,lineHeight:1.6,wordBreak:"keep-all"}}>{message}</div>
         <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
           <button onClick={onCancel} style={{...btnS,minHeight:44,background:"#F1F5F9",color:"#64748B"}}>취소</button>
           <button onClick={onConfirm} style={{...btnS,minHeight:44,background:"#DC2626",color:"#fff"}}>{action}</button>
@@ -255,13 +255,13 @@ function CountdownAlarm({events}){
   if(!up.length)return null;
   const fmtCD=ms=>{if(ms<=0)return"지금!";const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return h>0?`${h}시간 ${m}분`:m>0?`${m}분 ${s}초`:`${s}초`;};
   return(
-    <div style={{background:"#0F172A",borderRadius:14,padding:"12px 14px",marginBottom:14}}>
-      <div style={{fontSize:17,fontWeight:700,color:"#94A3B8",marginBottom:8,letterSpacing:1.5}}>⏰ COUNTDOWN</div>
-      <div style={{display:"flex",flexDirection:"column",gap:6}}>
-        {up.map(e=><div key={e.id} style={{display:"flex",alignItems:"center",gap:8,background:"rgba(255,255,255,0.06)",borderRadius:10,padding:"8px 10px"}}>
-          <span style={{fontSize:24}}>{CAT[e.category]?.i||"📅"}</span>
-          <div style={{flex:1,minWidth:0}}><div style={{fontSize:18,fontWeight:600,color:"#F1F5F9",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</div><div style={{fontSize:17,color:"#94A3B8"}}>{e.date} {e.time}</div></div>
-          <div style={{background:e.diff<=0?"#EF4444":e.diff<6e5?"#F97316":"#3B82F6",color:"#fff",padding:"3px 8px",borderRadius:20,fontSize:17,fontWeight:700,minWidth:50,textAlign:"center",flexShrink:0}}>{fmtCD(e.diff)}</div>
+    <div style={{background:"#0F172A",borderRadius:12,padding:"12px 16px",marginBottom:16}}>
+      <div style={{fontSize:18,fontWeight:700,color:"#64748B",marginBottom:8,letterSpacing:1.5}}>⏰ COUNTDOWN</div>
+      <div style={{display:"flex",flexDirection:"column",gap:8}}>
+        {up.map(e=><div key={e.id} style={{display:"flex",alignItems:"center",gap:8,background:"rgba(255,255,255,0.06)",borderRadius:12,padding:"8px 12px"}}>
+          
+          <div style={{flex:1,minWidth:0}}><div style={{fontSize:18,fontWeight:600,color:"#F1F5F9",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</div><div style={{fontSize:18,color:"#64748B"}}>{e.date} {e.time}</div></div>
+          <div style={{background:e.diff<=0?"#DC2626":e.diff<6e5?"#C2410C":"#1D4ED8",color:"#fff",padding:"4px 8px",borderRadius:20,fontSize:18,fontWeight:700,minWidth:50,textAlign:"center",flexShrink:0}}>{fmtCD(e.diff)}</div>
         </div>)}
       </div>
     </div>
@@ -274,24 +274,10 @@ function Dashboard({events,todos}){
   const urgentTodos=todos.filter(t=>!t.completed&&t.priority==="high").length;
   const overdueTodos=todos.filter(t=>!t.completed&&t.dueDate&&t.dueDate<TODAY).length;
   const weekEvents=events.filter(e=>{const d=dBtw(TODAY,e.date);return d>=0&&d<=7;}).length;
-  const items=[
-    {icon:"📅",label:"오늘",value:todayEvs,color:"#3B82F6",bg:"#EFF6FF"},
-    {icon:"📆",label:"이번 주",value:weekEvents,color:"#8B5CF6",bg:"#F5F3FF"},
-    {icon:"🔥",label:"긴급",value:urgentTodos,color:"#EF4444",bg:"#FEF2F2"},
-    {icon:"⚠️",label:"초과",value:overdueTodos,color:"#F97316",bg:"#FFF7ED"},
-  ];
-  return(
-    <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,marginBottom:14}}>
-      {items.map(it=><div key={it.label} style={{background:it.bg,borderRadius:10,padding:"10px 4px",textAlign:"center"}}>
-        <div style={{fontSize:21}}>{it.icon}</div>
-        <div style={{fontSize:27,fontWeight:800,color:it.color,margin:"1px 0"}}>{it.value}</div>
-        <div style={{fontSize:17,color:"#64748B",fontWeight:600}}>{it.label}</div>
-      </div>)}
-    </div>
-  );
+  // ponytail: 색 타일 4개 대신 한 줄. 초과와 긴급만 색으로 알린다.
+  const n=(l,x,c)=><span>{l} <strong style={{color:x>0&&c?c:"#0F172A"}}>{x}</strong></span>;
+  return <p className="bp-sum">{n("오늘",todayEvs)}{n("이번 주",weekEvents)}{n("긴급",urgentTodos,"#DC2626")}{n("초과",overdueTodos,"#C2410C")}</p>;
 }
-
-// ─── Share Modal ───
 function ShareModal({item,onClose}){
   const[copiedContent,setCopiedContent]=useState(false);
   const txt=`${item.title||"공유"}\n${item.date?`${item.date}`:""}${item.time?` ${item.time}`:""}\n${item.location?`장소: ${item.location}\n`:""}${item.attendees?`참석: ${item.attendees}\n`:""}${item.memo||item.content||""}`.trim();
@@ -304,14 +290,14 @@ function ShareModal({item,onClose}){
   ];
   return(
     <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet" style={{...modalCont,maxWidth:420}} onClick={e=>e.stopPropagation()}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-        <h3 style={{margin:0,fontSize:26,fontWeight:700,color:"#1E293B"}}>공유</h3><button onClick={onClose} aria-label="닫기" style={closeS}>✕</button></div>
-      <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <h3 style={{margin:0,fontSize:28,fontWeight:700,color:"#1E293B"}}>공유</h3><button onClick={onClose} aria-label="닫기" style={closeS}>✕</button></div>
+      <div style={{display:"flex",gap:8,marginBottom:16,flexWrap:"wrap"}}>
         {opts.map(o=><button key={o.label} onClick={o.action} style={{...btnS,flex:"1 1 0",minHeight:44,background:"#F1F5F9",color:"#1E293B",whiteSpace:"nowrap"}}>{o.label}</button>)}
       </div>
-      <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
+      <div style={{background:"#F8FAFC",borderRadius:12,padding:12}}>
         <pre style={{fontSize:18,color:"#475569",whiteSpace:"pre-wrap",margin:"0 0 8px",lineHeight:1.5,maxHeight:120,overflow:"auto",fontFamily:"inherit"}}>{txt}</pre>
-        <button onClick={copy} style={{...btnS,minHeight:44,background:copiedContent?"#10B981":"#1E293B",color:"#fff",width:"100%"}}>{copiedContent?"복사했습니다":"내용 복사"}</button>
+        <button onClick={copy} style={{...btnS,minHeight:44,background:copiedContent?"#059669":"#1E293B",color:"#fff",width:"100%"}}>{copiedContent?"복사했습니다":"내용 복사"}</button>
       </div>
     </div></div>
   );
@@ -323,6 +309,44 @@ function ShareModal({item,onClose}){
 const CITIES={"서울":[37.5665,126.978],"인천":[37.4563,126.7052],"수원":[37.2636,127.0286],"성남":[37.42,127.1267],"춘천":[37.8813,127.7298],"강릉":[37.7519,128.8761],"청주":[36.6424,127.489],"대전":[36.3504,127.3845],"세종":[36.48,127.289],"전주":[35.8242,127.148],"광주":[35.1595,126.8526],"대구":[35.8714,128.6014],"포항":[36.019,129.3435],"울산":[35.5384,129.3114],"부산":[35.1796,129.0756],"창원":[35.228,128.6811],"제주":[33.4996,126.5312]};
 // WMO weather code → 한국어
 const skyText=c=>c===0?"맑음":c===1?"대체로 맑음":c===2?"구름 조금":c===3?"흐림":c<=48?"안개":c<=57?"이슬비":c<=67?"비":c<=77?"눈":c<=82?"소나기":c<=86?"소낙눈":"뇌우";
+// 날짜별 예보 {"2026-12-07":{sky,hi,lo,pop,pm10,pm25,o3}}.
+// 날씨는 오늘부터 16일, 대기질(미세먼지, 오존)은 5일 정도만 온다. 대기질은 에어코리아 측정값이 아니라 Open-Meteo(CAMS) 모델 예보다.
+// 등급 경계는 환경부 기준: 미세먼지 30/80/150, 초미세먼지 15/35/75 (㎍/㎥, 일평균), 오존 0.030/0.090/0.150 ppm (1시간 최고).
+const GRADES=["좋음","보통","나쁨","매우 나쁨"];
+const gradeOf=(v,cuts)=>v==null?-1:cuts.filter(c=>v>c).length;
+function airByDay(h){
+  const g={};
+  h.time.forEach((t,i)=>{const d=g[t.slice(0,10)]||(g[t.slice(0,10)]={a:[],b:[],o:[]});
+    if(h.pm10[i]!=null)d.a.push(h.pm10[i]);if(h.pm2_5[i]!=null)d.b.push(h.pm2_5[i]);if(h.ozone[i]!=null)d.o.push(h.ozone[i]);});
+  const avg=x=>x.reduce((p,c)=>p+c,0)/x.length,out={};
+  for(const k in g){const d=g[k];if(d.a.length<12||d.b.length<12||d.o.length<12)continue; // 반나절도 안 되는 날은 버린다
+    out[k]={pm10:gradeOf(avg(d.a),[30,80,150]),pm25:gradeOf(avg(d.b),[15,35,75]),o3:gradeOf(Math.max(...d.o)/1960,[0.030,0.090,0.150])};} // 오존 ㎍/㎥ → ppm (25도 기준 1ppm=1960㎍/㎥)
+  return out;
+}
+console.assert(JSON.stringify(airByDay({time:Array.from({length:24},(_,i)=>"2026-12-05T"+String(i).padStart(2,"0")+":00"),pm10:Array(24).fill(81),pm2_5:Array(24).fill(15),ozone:Array(24).fill(60).concat()}))==='{"2026-12-05":{"pm10":2,"pm25":0,"o3":1}}',"airByDay");
+function useForecast(city){
+  const[f,setF]=useState({});const[air,setAir]=useState({});
+  useEffect(()=>{let live=true;const[lat,lon]=CITIES[city]||CITIES["서울"],q=`latitude=${lat}&longitude=${lon}&timezone=Asia%2FSeoul`;
+    const load=()=>{
+      fetch(`https://api.open-meteo.com/v1/forecast?${q}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16`)
+        .then(r=>r.json()).then(d=>{if(!live)return;const o={},x=d.daily;
+          x.time.forEach((t,i)=>{if(x.weather_code[i]!=null)o[t]={sky:skyText(x.weather_code[i]),hi:Math.round(x.temperature_2m_max[i]),lo:Math.round(x.temperature_2m_min[i]),pop:x.precipitation_probability_max[i]};});setF(o);})
+        .catch(e=>console.error("forecast:",e)); // 실패하면 날씨만 비워 둔다
+      fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&hourly=pm10,pm2_5,ozone&forecast_days=7`)
+        .then(r=>r.json()).then(d=>{if(live)setAir(airByDay(d.hourly));}).catch(e=>console.error("air:",e));
+    };
+    load();const t=setInterval(load,3600000);return()=>{live=false;clearInterval(t);};},[city]);
+  return useMemo(()=>{const o={};for(const k in f)o[k]={...f[k],...(air[k]||{})};return o;},[f,air]);
+}
+// 날씨 한 덩어리: 하늘, 최고/최저, 강수확률 + (있으면) 미세먼지, 초미세먼지, 오존 등급
+function Wx({w,dark}){
+  if(!w)return null;
+  const g=(l,v)=>v>=0&&<span key={l}>{l} <strong className={v>=2?"bad":""}>{GRADES[v]}</strong></span>;
+  return <span className={"bp-wx"+(dark?" bp-wx-dark":"")}>
+    <span>{w.sky}</span><span>최고 <strong>{w.hi}°</strong></span><span>최저 <strong>{w.lo}°</strong></span>{w.pop!=null&&<span>강수 <strong>{w.pop}%</strong></span>}
+    {w.pm10!=null&&<span className="bp-wx-air">{g("미세먼지",w.pm10)}{g("초미세",w.pm25)}{g("오존",w.o3)}<span>(예보)</span></span>}
+  </span>;
+}
 function InfoStrip({city}){
   const[w,setW]=useState(null);const[q,setQ]=useState(null);const[err,setErr]=useState({});
   useEffect(()=>{
@@ -344,7 +368,7 @@ function InfoStrip({city}){
     document.addEventListener("visibilitychange",load);
     return()=>{live=false;clearInterval(t);document.removeEventListener("visibilitychange",load);};
   },[]);
-  const col=q?(q.change>0?"#DC2626":q.change<0?"#2563EB":"#64748B"):"#64748B";
+  const col=q?(q.change>0?"#DC2626":q.change<0?"#1D4ED8":"#64748B"):"#64748B";
   const mute={color:"#64748B"};
   return(
     <div className="bp-strip">
@@ -443,90 +467,90 @@ function SettingsModal({onClose,events,todos,routines,savedItems,routineItems,to
 
   return(
     <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet" style={{...modalCont,maxWidth:380,maxHeight:"90vh",overflow:"auto"}} onClick={e=>e.stopPropagation()}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-        <h3 style={{margin:0,fontSize:26,fontWeight:700,color:"#1E293B"}}>⚙️ 설정</h3><button onClick={onClose} style={closeS}>✕</button></div>
-      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <h3 style={{margin:0,fontSize:28,fontWeight:700,color:"#1E293B"}}>설정</h3><button onClick={onClose} style={closeS}>✕</button></div>
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
         {/* Cloud Account */}
-        <div style={{background:user?"#EFF6FF":"#F8FAFC",borderRadius:10,padding:12}}>
-          <div style={{fontSize:20,fontWeight:700,color:"#1E293B",marginBottom:6}}>☁️ 클라우드 동기화</div>
+        <div style={{background:user?"#EFF6FF":"#F8FAFC",borderRadius:12,padding:12}}>
+          <div style={{fontSize:21,fontWeight:700,color:"#1E293B",marginBottom:8}}>클라우드 동기화</div>
           {user?<>
             <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
               <img src={user.photoURL||""} style={{width:32,height:32,borderRadius:"50%"}} alt="" onError={e=>{e.target.style.display="none";}}/>
               <div><div style={{fontSize:18,fontWeight:600,color:"#1E293B"}}>{user.displayName||"사용자"}</div>
-                <div style={{fontSize:17,color:"#64748B"}}>{user.email}</div></div>
+                <div style={{fontSize:18,color:"#64748B"}}>{user.email}</div></div>
             </div>
-            <div style={{fontSize:17,color:cloudSt==="synced"?"#059669":cloudSt==="syncing"?"#D97706":"#94A3B8",marginBottom:6}}>
-              {cloudSt==="synced"?"✅ 클라우드 동기화됨":cloudSt==="syncing"?"⏳ 동기화 중...":cloudSt==="error"?"❌ 연결 오류":"대기 중"}</div>
-            <button onClick={onLogout} style={{...btnS,background:"#FEE2E2",color:"#DC2626",width:"100%",padding:"8px 0",fontSize:18}}>로그아웃</button>
+            <div style={{fontSize:18,color:cloudSt==="synced"?"#059669":cloudSt==="syncing"?"#C2410C":"#94A3B8",marginBottom:8}}>
+              {cloudSt==="synced"?"클라우드 동기화됨":cloudSt==="syncing"?"⏳ 동기화 중...":cloudSt==="error"?"연결 오류":"대기 중"}</div>
+            <button onClick={onLogout} style={{...btnS,background:"#FEF2F2",color:"#DC2626",width:"100%",padding:"8px 0",fontSize:18}}>로그아웃</button>
           </>:fbReady?<>
             <div style={{fontSize:18,color:"#64748B",marginBottom:8}}>로그인하면 휴대폰과 PC에서 같은 데이터를 볼 수 있습니다</div>
-            <button onClick={onLogin} style={{...btnS,background:"#1E293B",color:"#fff",width:"100%",padding:"10px 0",fontSize:20}}>Google로 로그인</button>
-          </>:<div style={{fontSize:18,color:"#94A3B8"}}>Firebase 미설정 (로컬 전용 모드)</div>}
+            <button onClick={onLogin} style={{...btnS,background:"#1E293B",color:"#fff",width:"100%",padding:"12px 0",fontSize:21}}>Google로 로그인</button>
+          </>:<div style={{fontSize:18,color:"#64748B"}}>Firebase 미설정 (로컬 전용 모드)</div>}
         </div>
 
         {/* Google Drive Backup */}
-        {user&&<div style={{background:"#FFFBEB",borderRadius:10,padding:12}}>
-          <div style={{fontSize:20,fontWeight:700,color:"#1E293B",marginBottom:4}}>💾 Google Drive 백업</div>
-          <div style={{fontSize:17,color:"#92400E",marginBottom:8}}>데이터를 Google Drive에 안전하게 백업합니다</div>
-          {lastBackup&&<div style={{fontSize:17,color:"#64748B",marginBottom:6}}>마지막 백업: {new Date(lastBackup).toLocaleString("ko-KR")}</div>}
-          <div style={{display:"flex",gap:6,marginBottom:8}}>
-            <button onClick={doBackup} disabled={driveMode==="backing"} style={{...btnS,background:"#F59E0B",color:"#fff",flex:1,padding:"9px 0",fontSize:18,opacity:driveMode==="backing"?0.6:1}}>
-              {driveMode==="backing"?"⏳ 백업 중...":"☁️ 지금 백업"}
+        {user&&<div style={{background:"#FFF7ED",borderRadius:12,padding:12}}>
+          <div style={{fontSize:21,fontWeight:700,color:"#1E293B",marginBottom:4}}>Google Drive 백업</div>
+          <div style={{fontSize:18,color:"#C2410C",marginBottom:8}}>데이터를 Google Drive에 안전하게 백업합니다</div>
+          {lastBackup&&<div style={{fontSize:18,color:"#64748B",marginBottom:8}}>마지막 백업: {new Date(lastBackup).toLocaleString("ko-KR")}</div>}
+          <div style={{display:"flex",gap:8,marginBottom:8}}>
+            <button onClick={doBackup} disabled={driveMode==="backing"} style={{...btnS,background:"#C2410C",color:"#fff",flex:1,padding:"8px 0",fontSize:18,opacity:driveMode==="backing"?0.6:1}}>
+              {driveMode==="backing"?"⏳ 백업 중...":"지금 백업"}
             </button>
-            <button onClick={loadBackups} disabled={driveMode==="list"} style={{...btnS,background:"#92400E",color:"#fff",flex:1,padding:"9px 0",fontSize:18}}>
-              📂 복원 목록
+            <button onClick={loadBackups} disabled={driveMode==="list"} style={{...btnS,background:"#C2410C",color:"#fff",flex:1,padding:"8px 0",fontSize:18}}>
+              복원 목록
             </button>
           </div>
           {/* Auto backup toggle */}
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"6px 0"}}>
-            <span style={{fontSize:17,fontWeight:600,color:"#1E293B"}}>🔄 자동 백업 (매일)</span>
-            <button onClick={()=>toggleAutoBackup(!autoBackup)} style={{width:40,height:22,borderRadius:11,border:"none",background:autoBackup?"#F59E0B":"#CBD5E1",cursor:"pointer",position:"relative",transition:"background 0.2s"}}>
-              <div style={{width:18,height:18,borderRadius:9,background:"#fff",position:"absolute",top:2,left:autoBackup?20:2,transition:"left 0.2s",boxShadow:"0 1px 3px rgba(0,0,0,0.2)"}}/>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 0"}}>
+            <span style={{fontSize:18,fontWeight:600,color:"#1E293B"}}>자동 백업 (매일)</span>
+            <button onClick={()=>toggleAutoBackup(!autoBackup)} style={{width:40,height:22,borderRadius:12,border:"none",background:autoBackup?"#C2410C":"#CBD5E1",cursor:"pointer",position:"relative",transition:"background 0.2s"}}>
+              <div style={{width:18,height:18,borderRadius:8,background:"#fff",position:"absolute",top:2,left:autoBackup?20:2,transition:"left 0.2s",boxShadow:"0 1px 3px rgba(0,0,0,0.2)"}}/>
             </button>
           </div>
-          {driveMsg&&<div style={{fontSize:17,color:driveMsg.startsWith("✅")?"#059669":driveMsg.startsWith("❌")?"#DC2626":"#64748B",marginTop:4,fontWeight:600}}>{driveMsg}</div>}
+          {driveMsg&&<div style={{fontSize:18,color:driveMsg.startsWith("✅")?"#059669":driveMsg.startsWith("❌")?"#DC2626":"#64748B",marginTop:4,fontWeight:600}}>{driveMsg}</div>}
           {/* Backup file list */}
           {driveMode==="list"&&driveFiles.length>0&&<div style={{marginTop:8,maxHeight:180,overflow:"auto",display:"flex",flexDirection:"column",gap:4}}>
             {driveFiles.map(f=>{
               const dt=new Date(f.createdTime);
-              return(<div key={f.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 10px",background:"#fff",borderRadius:8,border:"1px solid #FDE68A"}}>
+              return(<div key={f.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 12px",background:"#fff",borderRadius:8,border:"1px solid #FED7AA"}}>
                 <div>
-                  <div style={{fontSize:17,fontWeight:600,color:"#1E293B"}}>{dt.toLocaleDateString("ko-KR")} {dt.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}</div>
-                  <div style={{fontSize:17,color:"#94A3B8"}}>{f.name}{f.size&&` · ${(f.size/1024).toFixed(1)}KB`}</div>
+                  <div style={{fontSize:18,fontWeight:600,color:"#1E293B"}}>{dt.toLocaleDateString("ko-KR")} {dt.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})}</div>
+                  <div style={{fontSize:18,color:"#64748B"}}>{f.name}{f.size&&` · ${(f.size/1024).toFixed(1)}KB`}</div>
                 </div>
-                <button onClick={()=>doRestore(f.id,f.name)} style={{...btnS,background:"#3B82F6",color:"#fff",fontSize:17,padding:"5px 10px"}}>복원</button>
+                <button onClick={()=>doRestore(f.id,f.name)} style={{...btnS,background:"#1D4ED8",color:"#fff",fontSize:18,padding:"4px 12px"}}>복원</button>
               </div>);
             })}
           </div>}
         </div>}
 
-        <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
-          <label style={{...labS,fontSize:20,fontWeight:700,color:"#1E293B",marginBottom:6}} htmlFor="bp-city">날씨 지역</label>
+        <div style={{background:"#F8FAFC",borderRadius:12,padding:12}}>
+          <label style={{...labS,fontSize:21,fontWeight:700,color:"#1E293B",marginBottom:8}} htmlFor="bp-city">날씨 지역</label>
           <select id="bp-city" value={city} onChange={e=>onCity(e.target.value)} style={inpS}>{Object.keys(CITIES).map(c=><option key={c} value={c}>{c}</option>)}</select>
         </div>
         {/* Dooray */}
-        <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
-          <div style={{fontSize:20,fontWeight:700,color:"#1E293B",marginBottom:6}}>두레이 캘린더</div>
+        <div style={{background:"#F8FAFC",borderRadius:12,padding:12}}>
+          <div style={{fontSize:21,fontWeight:700,color:"#1E293B",marginBottom:8}}>두레이 캘린더</div>
           <div style={{fontSize:18,lineHeight:1.5,color:dooray.st==="error"?"#DC2626":dooray.st==="synced"?"#059669":"#64748B"}}>
             {dooray.st==="synced"?`연결됨 · 캘린더 ${dooray.calendars.length}개 · ${ago(dooray.at)} 동기화`:dooray.st==="syncing"?"동기화 중":dooray.st==="login"?"로그인하면 두레이 일정을 불러옵니다":dooray.st==="error"?dooray.error:"아직 동기화하지 않았습니다"}
           </div>
-          <button onClick={onDooraySync} disabled={dooray.st==="syncing"||dooray.st==="login"} style={{...btnS,background:"#3E6FE0",color:"#fff",width:"100%",minHeight:44,marginTop:8,opacity:dooray.st==="syncing"||dooray.st==="login"?0.5:1}}>지금 동기화</button>
+          <button onClick={onDooraySync} disabled={dooray.st==="syncing"||dooray.st==="login"} style={{...btnS,background:"#1D4ED8",color:"#fff",width:"100%",minHeight:44,marginTop:8,opacity:dooray.st==="syncing"||dooray.st==="login"?0.5:1}}>지금 동기화</button>
           {/* 아이폰 달력 구독: 비밀 키가 든 주소를 로그인 상태에서만 받아 달력 앱으로 넘긴다 */}
-          <button onClick={async()=>{setIcsMsg("");const r=await doorayCall("icsKey");if(!r.ok)return setIcsMsg(r.error);location.href=`webcal://${location.host}${DOORAY_API}?action=ics&key=${r.key}`;}} disabled={dooray.st==="login"} style={{...btnS,background:"#fff",color:"#1E293B",border:"1px solid #CBD5E1",width:"100%",minHeight:44,marginTop:8,opacity:dooray.st==="login"?0.5:1}}>아이폰 달력에 추가</button>
-          <div style={{fontSize:17,lineHeight:1.5,color:icsMsg?"#DC2626":"#64748B",marginTop:6}}>{icsMsg||"아이폰에서 누르면 달력 구독 창이 열립니다. 일정마다 1시간 전, 30분 전, 10분 전, 정각에 알림이 울립니다."}</div>
+          <button onClick={async()=>{setIcsMsg("");const r=await doorayCall("icsKey");if(!r.ok)return setIcsMsg(r.error);location.href=`webcal://${location.host}${DOORAY_API}?action=ics&key=${r.key}`;}} disabled={dooray.st==="login"} style={{...btnS,background:"#fff",color:"#1E293B",border:"1px solid #CBD5E1",width:"100%",minHeight:44,marginTop:8,opacity:dooray.st==="login"?0.5:1}}>달력 앱에 추가</button>
+          <div style={{fontSize:18,lineHeight:1.5,color:icsMsg?"#DC2626":"#64748B",marginTop:8}}>{icsMsg||"아이폰이나 맥에서 누르면 달력 구독 창이 열립니다. 일정마다 1시간 전, 30분 전, 10분 전, 정각에 알림이 울립니다."}</div>
         </div>
         {/* Data Stats */}
-        <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
-          <div style={{fontSize:20,fontWeight:700,color:"#1E293B",marginBottom:6}}>📊 데이터</div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:6}}>
-            {[{l:"일정",v:events.length,c:"#3B82F6"},{l:"할일",v:todos.length,c:"#10B981"},{l:"보관",v:(todoArchive||[]).length,c:"#15803D"},{l:"스크랩",v:(savedItems||[]).length,c:"#F59E0B"}].map(s=>
-              <div key={s.l} style={{textAlign:"center"}}><div style={{fontSize:24,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:17,color:"#94A3B8"}}>{s.l}</div></div>)}
+        <div style={{background:"#F8FAFC",borderRadius:12,padding:12}}>
+          <div style={{fontSize:21,fontWeight:700,color:"#1E293B",marginBottom:8}}>데이터</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:8}}>
+            {[{l:"일정",v:events.length,c:"#1D4ED8"},{l:"할일",v:todos.length,c:"#059669"},{l:"보관",v:(todoArchive||[]).length,c:"#059669"},{l:"스크랩",v:(savedItems||[]).length,c:"#C2410C"}].map(s=>
+              <div key={s.l} style={{textAlign:"center"}}><div style={{fontSize:24,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:18,color:"#64748B"}}>{s.l}</div></div>)}
           </div>
         </div>
         {/* Local Backup */}
         <div style={{display:"flex",gap:8}}>
-          <button onClick={exportData} style={{...btnS,background:"#1E293B",color:"#fff",flex:1,padding:"10px 0",fontSize:18}}>📥 파일 백업</button>
-          <button onClick={()=>fileRef.current?.click()} style={{...btnS,background:"#3B82F6",color:"#fff",flex:1,padding:"10px 0",fontSize:18}}>📂 파일 복원</button>
+          <button onClick={exportData} style={{...btnS,background:"#1E293B",color:"#fff",flex:1,padding:"12px 0",fontSize:18}}>파일 백업</button>
+          <button onClick={()=>fileRef.current?.click()} style={{...btnS,background:"#1D4ED8",color:"#fff",flex:1,padding:"12px 0",fontSize:18}}>파일 복원</button>
           <input ref={fileRef} type="file" accept=".json" onChange={importData} style={{display:"none"}}/>
         </div>
       </div>
@@ -560,7 +584,7 @@ console.assert((w=>w.days.length===7&&w.count===3&&w.days[0].rows.map(r=>r.title
   (weekRows([{date:"2026-12-07",time:"12:00",title:"점심"},{date:"2026-12-07",time:"09:00",title:"회의",calendarName:"A"},{date:"2026-12-07",time:"09:00",title:"회의 ",calendarName:"B"},
     {date:"2026-12-05",endDate:"2026-12-08",allDay:true,title:"휴가"},{date:"2026-12-14",title:"다음 주"}],"2026-12-07",1)[0]),"weekRows");
 
-function WeekTable({events,onOpen,onAddTodo,added}){
+function WeekTable({events,onOpen,onAddTodo,added,wx}){
   const[weeks,setWeeks]=useState(()=>ld("bp-week-span",1));
   const[hidden,setHidden]=useState(()=>ld("bp-week-hidden",[]));
   const[det,setDet]=useState(()=>ld("bp-dooray-detail",{}));
@@ -588,28 +612,27 @@ function WeekTable({events,onOpen,onAddTodo,added}){
     for(let i=0;i<4;i++)run();
     return()=>{st.stop=true;};
   },[start,weeks,hidden.join("|"),events]);
-  const segS=on=>({minHeight:40,padding:"0 14px",border:"1px solid "+(on?"#0F172A":"#CBD5E1"),background:on?"#0F172A":"#fff",color:on?"#fff":"#334155",borderRadius:8,fontSize:21,fontWeight:600,cursor:"pointer"});
   const short=a=>{const l=a.split(", ").filter(Boolean);return l.length>5?l.slice(0,5).join(", ")+` 외 ${l.length-5}명`:l.join(", ");};
   return(
     <div style={{marginTop:12}}>
-      <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center"}}>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
         <div role="group" aria-label="범위" style={{display:"flex",gap:4}}>
           {[1,2,3,4].map(n=><button key={n} aria-pressed={weeks===n} style={segS(weeks===n)} onClick={()=>{setWeeks(n);sv("bp-week-span",n);}}>{n}주</button>)}
         </div>
         <span style={{marginLeft:"auto",fontSize:21,color:"#64748B"}}>오늘부터 {mdOf(addD(start,weeks*7-1))}까지</span>
       </div>
-      {cals.length>1&&<div role="group" aria-label="캘린더" style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
+      {cals.length>1&&<div role="group" aria-label="캘린더" style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
         {cals.map(c=>{const on=!hidden.includes(c);return <button key={c} aria-pressed={on} onClick={()=>{const n=on?[...hidden,c]:hidden.filter(x=>x!==c);setHidden(n);sv("bp-week-hidden",n);}}
-          style={{minHeight:36,padding:"0 12px",borderRadius:18,border:"1px solid "+(on?"#1D4ED8":"#CBD5E1"),background:on?"#EFF6FF":"#fff",color:on?"#1D4ED8":"#94A3B8",fontSize:20,fontWeight:600,cursor:"pointer",textDecoration:on?"none":"line-through"}}>{c}</button>;})}
+          style={{minHeight:36,padding:"0 12px",borderRadius:18,border:"1px solid "+(on?"#1D4ED8":"#CBD5E1"),background:on?"#EFF6FF":"#fff",color:on?"#1D4ED8":"#94A3B8",fontSize:21,fontWeight:600,cursor:"pointer",textDecoration:on?"none":"line-through"}}>{c}</button>;})}
       </div>}
-      {err&&<p role="status" style={{margin:"8px 0 0",fontSize:20,color:"#B45309"}}>참석자와 목적을 불러오지 못했습니다: {err}</p>}
+      {err&&<p role="status" style={{margin:"8px 0 0",fontSize:21,color:"#C2410C"}}>참석자와 목적 없이 표시합니다: {err}</p>}
       {events.length===0&&<p style={{margin:"12px 0 0",fontSize:21,color:"#64748B"}}>두레이 일정이 없습니다. 로그인하면 두레이 캘린더를 불러옵니다.</p>}
       {groups.map(g=>{
         return <section key={g.start}>
           <h3 className="bp-wk-h">{+g.start.slice(5,7)}월 {+g.start.slice(8,10)}일 ~ {+g.end.slice(5,7)}월 {+g.end.slice(8,10)}일<span>{g.count}건</span></h3>
           {g.days.map(({day,rows})=>{const dow=new Date(day+"T00:00:00").getDay();
             return <div key={day} className={"bp-wk-day"+(day===today?" bp-wk-today":"")+(dow===0?" bp-wk-sun":"")}>
-              <div className="bp-wk-date"><b>{+day.slice(8,10)}</b><span>{DAYS_KR[dow]}요일</span>{day===today&&<em>오늘</em>}<small>{+day.slice(5,7)}월 · {rows.length?rows.length+"건":"일정 없음"}</small></div>
+              <div className="bp-wk-date"><b>{+day.slice(8,10)}</b><span>{DAYS_KR[dow]}요일</span>{day===today&&<em>오늘</em>}<small>{+day.slice(5,7)}월 · {rows.length?rows.length+"건":"일정 없음"}</small><Wx w={wx[day]}/></div>
               {rows.length>0&&<table className="bp-wk" aria-label={`${mdOf(day)} ${DAYS_KR[dow]}요일 일정`}><tbody>
                 {rows.map(e=>{const d=det[e.doorayId],k=day+e.id+e.date+e.time,isOpen=open===k;
                   const last=e.endDate&&e.endDate!==e.date?e.endDate:"";
@@ -662,27 +685,27 @@ function Calendar({currentDate,selectedDate,onSelectDate,events,onMonthChange,on
   });
   const cells=[];for(let i=0;i<fd;i++)cells.push(null);for(let d=1;d<=dim;d++)cells.push(d);
   return(
-    <div style={{background:"#fff",borderRadius:14,padding:"14px 10px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+    <div style={{background:"#fff",borderRadius:12,padding:"16px 12px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
         <button onClick={()=>onMonthChange(-1)} aria-label="이전 달" style={navS}>◂</button>
-        <div style={{display:"flex",alignItems:"center",gap:6}}>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
           <span style={{fontWeight:800,fontSize:24,color:"#1E293B"}}>{yr}년 {MONTHS_KR[mo]}</span>
-          <button onClick={onToday} style={{fontSize:20,minHeight:36,padding:"0 12px",borderRadius:8,border:"1px solid #E2E8F0",background:"#F8FAFC",color:"#3B82F6",fontWeight:700,cursor:"pointer"}}>오늘</button>
+          <button onClick={onToday} style={{fontSize:21,minHeight:36,padding:"0 12px",borderRadius:8,border:"1px solid #E2E8F0",background:"#F8FAFC",color:"#1D4ED8",fontWeight:700,cursor:"pointer"}}>오늘</button>
         </div>
         <button onClick={()=>onMonthChange(1)} aria-label="다음 달" style={navS}>▸</button>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:1,textAlign:"center"}}>
-        {DAYS_KR.map((d,i)=><div key={d} style={{fontSize:17,fontWeight:700,color:i===0?"#EF4444":i===6?"#3B82F6":"#94A3B8",padding:"2px 0"}}>{d}</div>)}
+        {DAYS_KR.map((d,i)=><div key={d} style={{fontSize:18,fontWeight:700,color:i===0?"#DC2626":i===6?"#1D4ED8":"#94A3B8",padding:"2px 0"}}>{d}</div>)}
         {cells.map((day,i)=>{
           if(!day)return<div key={`e-${i}`}/>;
           const ds=fmt(new Date(yr,mo,day)),isT=ds===TODAY,isS=ds===selectedDate,de=evDates[ds]||[],ci=i%7;
           const hasDooray=de.some(e=>e.source==="dooray");
           return(<button key={i} onClick={()=>onSelectDate(ds)}
-            style={{position:"relative",border:"none",borderRadius:8,minHeight:44,padding:"4px 2px 10px",cursor:"pointer",background:isS?"#1E293B":isT?"#EFF6FF":"transparent",
-              color:isS?"#fff":ci===0?"#EF4444":ci===6?"#3B82F6":"#334155",fontWeight:isT||isS?700:400,fontSize:23,transition:"all 0.12s"}} aria-label={`${mo+1}월 ${day}일${de.length?`, 일정 ${de.length}건`:""}`} aria-pressed={isS}>
+            style={{position:"relative",border:"none",borderRadius:8,minHeight:44,padding:"4px 2px 12px",cursor:"pointer",background:isS?"#1E293B":isT?"#EFF6FF":"transparent",
+              color:isS?"#fff":ci===0?"#DC2626":ci===6?"#1D4ED8":"#1E293B",fontWeight:isT||isS?700:400,fontSize:24,transition:"all 0.12s"}} aria-label={`${mo+1}월 ${day}일${de.length?`, 일정 ${de.length}건`:""}`} aria-pressed={isS}>
             {day}
             {de.length>0&&<div style={{display:"flex",justifyContent:"center",gap:2,position:"absolute",bottom:5,left:0,right:0}}>
-              {de.slice(0,3).map((ev,j)=><div key={j} style={{width:4,height:4,borderRadius:"50%",background:isS?"#fff":ev.source==="dooray"?"#3E6FE0":PRI[ev.priority]?.dot||"#94A3B8"}}/>)}</div>}
+              {de.slice(0,3).map((ev,j)=><div key={j} style={{width:4,height:4,borderRadius:"50%",background:isS?"#fff":ev.source==="dooray"?"#1D4ED8":PRI[ev.priority]?.dot||"#94A3B8"}}/>)}</div>}
           </button>);
         })}
       </div>
@@ -698,35 +721,35 @@ function EventCard({ev,onEdit,onShare,isPast,isChecked,onToggleCheck}){
   const isOngoing=ev.date<=TODAY&&(ev.endDate||ev.date)>=TODAY&&!isPast;
   const grayOut=isPast&&!isChecked;
   return(
-    <div style={{background:isChecked?"#F1F5F9":grayOut?"#F8FAFC":"#fff",borderRadius:12,padding:"10px 12px",borderLeft:`4px solid ${isChecked?"#CBD5E1":grayOut?"#CBD5E1":isDooray?"#3E6FE0":p.dot}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",cursor:"pointer",opacity:isChecked?0.5:grayOut?0.65:1,transition:"all 0.2s"}}>
-      <div style={{display:"flex",alignItems:"flex-start",gap:6}}>
+    <div style={{background:isChecked?"#F1F5F9":grayOut?"#F8FAFC":"#fff",borderRadius:12,padding:"12px 12px",borderLeft:`4px solid ${isChecked?"#CBD5E1":grayOut?"#CBD5E1":isDooray?"#1D4ED8":p.dot}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",cursor:"pointer",opacity:isChecked?0.5:grayOut?0.65:1,transition:"all 0.2s"}}>
+      <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
         {/* Checkbox */}
-        <button onClick={e=>{e.stopPropagation();onToggleCheck&&onToggleCheck(ev.id);}} style={{width:20,height:20,borderRadius:5,border:`2px solid ${isChecked?"#10B981":"#CBD5E1"}`,background:isChecked?"#10B981":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:17,flexShrink:0,marginTop:2}}>
+        <button onClick={e=>{e.stopPropagation();onToggleCheck&&onToggleCheck(ev.id);}} style={{width:20,height:20,borderRadius:8,border:`2px solid ${isChecked?"#059669":"#CBD5E1"}`,background:isChecked?"#059669":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:18,flexShrink:0,marginTop:2}}>
           {isChecked&&"✓"}
         </button>
-        <span style={{fontSize:21,flexShrink:0,marginTop:1}}>{CAT[ev.category]?.i||"📅"}</span>
+        
         <div style={{flex:1,minWidth:0}} onClick={()=>onEdit(ev)}>
           <div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}>
-            <span style={{fontWeight:600,fontSize:20,color:grayOut||isChecked?"#94A3B8":"#1E293B",wordBreak:"keep-all",lineHeight:1.4,textDecoration:isChecked?"line-through":"none"}}>{ev.title}</span>
-            {isPast&&!isChecked&&<span style={{fontSize:17,background:"#F1F5F9",color:"#94A3B8",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>완료</span>}
-            {isOngoing&&<span style={{fontSize:17,background:"#DCFCE7",color:"#16A34A",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>진행중</span>}
-            {isDooray&&<span style={{fontSize:17,background:"#DBEAFE",color:"#3E6FE0",borderRadius:4,padding:"1px 4px",fontWeight:700,flexShrink:0}}>두레이</span>}
+            <span style={{fontWeight:600,fontSize:21,color:grayOut||isChecked?"#94A3B8":"#1E293B",wordBreak:"keep-all",lineHeight:1.4,textDecoration:isChecked?"line-through":"none"}}>{ev.title}</span>
+            {isPast&&!isChecked&&<span style={{fontSize:18,background:"#F1F5F9",color:"#64748B",borderRadius:8,padding:"1px 4px",fontWeight:700,flexShrink:0}}>완료</span>}
+            {isOngoing&&<span style={{fontSize:18,background:"#ECFDF5",color:"#059669",borderRadius:8,padding:"1px 4px",fontWeight:700,flexShrink:0}}>진행중</span>}
+            {isDooray&&<span style={{fontSize:18,background:"#EFF6FF",color:"#1D4ED8",borderRadius:8,padding:"1px 4px",fontWeight:700,flexShrink:0}}>두레이</span>}
           </div>
-          <div style={{display:"flex",alignItems:"center",gap:4,marginTop:3,flexWrap:"wrap"}}>
-            {ev.allDay&&<span style={{fontSize:17,color:"#94A3B8",fontWeight:500}}>종일</span>}
-            {ev.time&&<span style={{fontSize:17,color:"#94A3B8",fontWeight:500}}>{ev.time}{ev.endTime?`-${ev.endTime}`:""}</span>}
-            {ev.status==="declined"&&<span style={{fontSize:17,color:"#DC2626",fontWeight:600}}>불참</span>}
-            {isMultiDay&&<span style={{fontSize:17,color:grayOut?"#94A3B8":"#3B82F6",fontWeight:500}}>📅 {ev.date} ~ {ev.endDate}</span>}
-            {ev.calendarName&&<span style={{fontSize:17,color:"#94A3B8"}}>· {ev.calendarName}</span>}
+          <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4,flexWrap:"wrap"}}>
+            {ev.allDay&&<span style={{fontSize:18,color:"#64748B",fontWeight:500}}>종일</span>}
+            {ev.time&&<span style={{fontSize:18,color:"#64748B",fontWeight:500}}>{ev.time}{ev.endTime?`-${ev.endTime}`:""}</span>}
+            {ev.status==="declined"&&<span style={{fontSize:18,color:"#DC2626",fontWeight:600}}>불참</span>}
+            {isMultiDay&&<span style={{fontSize:18,color:grayOut?"#94A3B8":"#1D4ED8",fontWeight:500}}>{ev.date} ~ {ev.endDate}</span>}
+            {ev.calendarName&&<span style={{fontSize:18,color:"#64748B"}}>· {ev.calendarName}</span>}
           </div>
-          {ev.attendees&&<div style={{fontSize:17,color:grayOut?"#B0B8C4":"#2563EB",marginTop:2,fontWeight:500}}>👥 {ev.attendees}</div>}
-          {ev.company&&<div style={{fontSize:17,color:grayOut?"#B0B8C4":"#64748B",marginTop:1}}>🏢 {ev.company}</div>}
-          {ev.location&&<div style={{fontSize:17,color:grayOut?"#B0B8C4":"#64748B",marginTop:1}}>📍 {ev.location}</div>}
+          {ev.attendees&&<div style={{fontSize:18,color:grayOut?"#94A3B8":"#1D4ED8",marginTop:2,fontWeight:500}}>참석 {ev.attendees}</div>}
+          {ev.company&&<div style={{fontSize:18,color:grayOut?"#94A3B8":"#64748B",marginTop:1}}>회사 {ev.company}</div>}
+          {ev.location&&<div style={{fontSize:18,color:grayOut?"#94A3B8":"#64748B",marginTop:1}}>장소 {ev.location}</div>}
         </div>
         <div style={{display:"flex",alignItems:"center",flexShrink:0}}>
-          {ev.alarm>=0&&<span style={{fontSize:17,background:"#DBEAFE",color:"#2563EB",borderRadius:3,padding:"0px 3px",fontWeight:600}}>⏰</span>}
+          {ev.alarm>=0&&<span style={{fontSize:18,background:"#EFF6FF",color:"#1D4ED8",borderRadius:8,padding:"0px 4px",fontWeight:600}}>⏰</span>}
           {isDooray&&<button onClick={e=>{e.stopPropagation();if(ev.doorayId)window.open(DOORAY_WEB+ev.doorayId,"_blank","noopener");}} aria-label="두레이에서 열기" style={{border:"none",background:"none",cursor:"pointer",fontSize:24,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>↗</button>}
-          <button onClick={e=>{e.stopPropagation();onShare(ev);}} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:24,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>📤</button>
+          <button onClick={e=>{e.stopPropagation();onShare(ev);}} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:18,fontWeight:600,minWidth:44,minHeight:40,padding:"0 4px",color:"#475569"}}>공유</button>
         </div>
       </div>
     </div>
@@ -763,10 +786,10 @@ function EventForm({event,onSave,onClose,onDelete,selectedDate,doorayOn}){
   const checkS={display:"flex",alignItems:"center",gap:8,fontSize:21,color:"#1E293B",minHeight:44,cursor:"pointer"};
   return(
     <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet" style={modalCont} onClick={e=>e.stopPropagation()}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-        <h3 style={{margin:0,fontSize:26,fontWeight:700,color:"#1E293B"}}>{event?"일정 수정":"새 일정"}{isDooray&&<span style={{fontSize:18,color:"#3E6FE0",fontWeight:600}}> · 두레이</span>}</h3><button onClick={onClose} aria-label="닫기" style={closeS}>✕</button></div>
-      {locked&&<div style={{fontSize:18,color:"#64748B",background:"#F1F5F9",borderRadius:8,padding:"8px 10px",marginBottom:10,lineHeight:1.5}}>{f.recurring?"반복 일정":"프로젝트 업무"}은 제목과 시간을 두레이에서만 고칠 수 있습니다. 여기서는 분류와 알림만 저장됩니다.</div>}
-      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <h3 style={{margin:0,fontSize:28,fontWeight:700,color:"#1E293B"}}>{event?"일정 수정":"새 일정"}{isDooray&&<span style={{fontSize:18,color:"#1D4ED8",fontWeight:600}}> · 두레이</span>}</h3><button onClick={onClose} aria-label="닫기" style={closeS}>✕</button></div>
+      {locked&&<div style={{fontSize:18,color:"#64748B",background:"#F1F5F9",borderRadius:8,padding:"8px 12px",marginBottom:12,lineHeight:1.5}}>{f.recurring?"반복 일정":"프로젝트 업무"}은 제목과 시간을 두레이에서만 고칠 수 있습니다. 여기서는 분류와 알림만 저장됩니다.</div>}
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
         <input value={f.title} disabled={locked} onChange={e=>u("title",e.target.value)} placeholder="일정 제목" aria-label="일정 제목" style={inpS} autoFocus={!event}/>
         <label style={checkS}><input type="checkbox" checked={!!f.allDay} disabled={locked} onChange={e=>setF(p=>({...p,allDay:e.target.checked,time:p.time||"09:00",endTime:p.endTime||"10:00"}))} style={{width:20,height:20}}/>종일</label>
         <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:8}}>
@@ -785,20 +808,20 @@ function EventForm({event,onSave,onClose,onDelete,selectedDate,doorayOn}){
             {ALARM_OPTS.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
         </div>
         <div><label style={labS}>우선순위</label>
-          <div style={{display:"flex",gap:6}}>{[["high","상"],["medium","중"],["low","하"]].map(([k,l])=>
-            <button key={k} onClick={()=>u("priority",k)} aria-pressed={f.priority===k} style={{flex:1,minHeight:40,borderRadius:8,border:f.priority===k?`2px solid ${PRI[k].dot}`:"2px solid #E2E8F0",background:f.priority===k?PRI[k].bg:"#fff",color:f.priority===k?PRI[k].text:"#64748B",fontWeight:600,fontSize:20,cursor:"pointer"}}>{l}</button>
+          <div style={{display:"flex",gap:8}}>{[["high","상"],["medium","중"],["low","하"]].map(([k,l])=>
+            <button key={k} onClick={()=>u("priority",k)} aria-pressed={f.priority===k} style={{flex:1,minHeight:40,borderRadius:8,border:f.priority===k?`2px solid ${PRI[k].dot}`:"2px solid #E2E8F0",background:f.priority===k?PRI[k].bg:"#fff",color:f.priority===k?PRI[k].text:"#64748B",fontWeight:600,fontSize:21,cursor:"pointer"}}>{l}</button>
           )}</div></div>
         <input value={f.location||""} disabled={locked} onChange={e=>u("location",e.target.value)} placeholder="장소" aria-label="장소" style={inpS}/>
         {isDooray
-          ?(f.attendees?<div style={{fontSize:20,color:"#64748B",lineHeight:1.5}}><span style={{...labS,display:"block"}}>참석자 (두레이에서 관리)</span>{f.attendees}</div>:null)
+          ?(f.attendees?<div style={{fontSize:21,color:"#64748B",lineHeight:1.5}}><span style={{...labS,display:"block"}}>참석자 (두레이에서 관리)</span>{f.attendees}</div>:null)
           :<input value={f.attendees||""} onChange={e=>u("attendees",e.target.value)} placeholder="참석자" aria-label="참석자" style={inpS}/>}
         <input value={f.company||""} onChange={e=>u("company",e.target.value)} placeholder="회사" aria-label="회사" style={inpS}/>
         <textarea value={f.memo||""} disabled={locked} onChange={e=>u("memo",e.target.value)} placeholder="메모" aria-label="메모" rows={3} style={{...inpS,resize:"vertical"}}/>
         {!event&&doorayOn&&<label style={checkS}><input type="checkbox" checked={!!f.toDooray} onChange={e=>{u("toDooray",e.target.checked);localStorage.setItem("bp-to-dooray",e.target.checked?"1":"0");}} style={{width:20,height:20}}/>두레이 캘린더에도 등록</label>}
       </div>
       <div style={{display:"flex",gap:8,marginTop:16,alignItems:"center",flexWrap:"wrap"}}>
-        {event&&!locked&&<button onClick={()=>setConfirmDel(true)} style={{...btnS,minHeight:44,background:"#FEE2E2",color:"#DC2626"}}>삭제</button>}
-        {isDooray&&f.doorayId&&<a href={DOORAY_WEB+f.doorayId} target="_blank" rel="noopener noreferrer" style={{fontSize:20,color:"#3E6FE0",fontWeight:600,padding:"12px 4px",textDecoration:"none"}}>두레이에서 열기</a>}
+        {event&&!locked&&<button onClick={()=>setConfirmDel(true)} style={{...btnS,minHeight:44,background:"#FEF2F2",color:"#DC2626"}}>삭제</button>}
+        {isDooray&&f.doorayId&&<a href={DOORAY_WEB+f.doorayId} target="_blank" rel="noopener noreferrer" style={{fontSize:21,color:"#1D4ED8",fontWeight:600,padding:"12px 4px",textDecoration:"none"}}>두레이에서 열기</a>}
         <div style={{flex:1}}/>
         <button onClick={onClose} style={{...btnS,minHeight:44,background:"#F1F5F9",color:"#64748B"}}>취소</button>
         <button onClick={submit} disabled={!canSave} style={{...btnS,minHeight:44,background:"#1E293B",color:"#fff",opacity:canSave?1:0.4}}>
@@ -815,23 +838,23 @@ function TodoForm({todo,onSave,onClose,onDelete}){
   const[confirmDel,setConfirmDel]=useState(false);const u=(k,v)=>setF(p=>({...p,[k]:v}));
   return(
     <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet" style={modalCont} onClick={e=>e.stopPropagation()}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-        <h3 style={{margin:0,fontSize:26,fontWeight:700,color:"#1E293B"}}>{todo?"할 일 수정":"새 할 일"}</h3><button onClick={onClose} style={closeS}>✕</button></div>
-      <div style={{display:"flex",flexDirection:"column",gap:10}}>
-        <input value={f.title} onChange={e=>u("title",e.target.value)} placeholder="✏️ 할 일 *" style={inpS} autoFocus/>
-        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:6}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <h3 style={{margin:0,fontSize:28,fontWeight:700,color:"#1E293B"}}>{todo?"할 일 수정":"새 할 일"}</h3><button onClick={onClose} style={closeS}>✕</button></div>
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
+        <input value={f.title} onChange={e=>u("title",e.target.value)} placeholder="할 일 *" style={inpS} autoFocus/>
+        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:8}}>
           <div><label style={labS}>카테고리</label><select value={f.category} onChange={e=>u("category",e.target.value)} style={inpS}>
             {TODO_CATS.map(c=><option key={c} value={c}>{c}</option>)}</select></div>
-          <div><label style={labS}>📅 마감일</label><input type="date" value={f.dueDate||""} onChange={e=>u("dueDate",e.target.value)} style={inpS}/></div>
+          <div><label style={labS}>마감일</label><input type="date" value={f.dueDate||""} onChange={e=>u("dueDate",e.target.value)} style={inpS}/></div>
         </div>
         <div><label style={labS}>우선순위</label>
-          <div style={{display:"flex",gap:5}}>{[["high","상"],["medium","중"],["low","하"]].map(([k,l])=>
-            <button key={k} onClick={()=>u("priority",k)} style={{flex:1,padding:"7px 0",borderRadius:8,border:f.priority===k?`2px solid ${PRI[k].dot}`:"2px solid #E2E8F0",background:f.priority===k?PRI[k].bg:"#fff",color:f.priority===k?PRI[k].text:"#64748B",fontWeight:600,fontSize:18,cursor:"pointer"}}>{l}</button>
+          <div style={{display:"flex",gap:4}}>{[["high","상"],["medium","중"],["low","하"]].map(([k,l])=>
+            <button key={k} onClick={()=>u("priority",k)} style={{flex:1,padding:"8px 0",borderRadius:8,border:f.priority===k?`2px solid ${PRI[k].dot}`:"2px solid #E2E8F0",background:f.priority===k?PRI[k].bg:"#fff",color:f.priority===k?PRI[k].text:"#64748B",fontWeight:600,fontSize:18,cursor:"pointer"}}>{l}</button>
           )}</div></div>
-        <textarea value={f.notes} onChange={e=>u("notes",e.target.value)} placeholder="📝 메모" rows={2} style={{...inpS,resize:"vertical"}}/>
+        <textarea value={f.notes} onChange={e=>u("notes",e.target.value)} placeholder="메모" rows={2} style={{...inpS,resize:"vertical"}}/>
       </div>
-      <div style={{display:"flex",gap:6,marginTop:14}}>
-        {todo&&<button onClick={()=>setConfirmDel(true)} style={{...btnS,background:"#FEE2E2",color:"#DC2626",fontSize:18}}>삭제</button>}
+      <div style={{display:"flex",gap:8,marginTop:16}}>
+        {todo&&<button onClick={()=>setConfirmDel(true)} style={{...btnS,background:"#FEF2F2",color:"#DC2626",fontSize:18}}>삭제</button>}
         <div style={{flex:1}}/><button onClick={onClose} style={{...btnS,background:"#F1F5F9",color:"#64748B",fontSize:18}}>취소</button>
         <button onClick={()=>{if(f.title.trim())onSave(f);}} style={{...btnS,background:"#1E293B",color:"#fff",fontSize:18,opacity:f.title.trim()?1:0.4}}>저장</button></div>
       {confirmDel&&<ConfirmDialog message={`"${todo.title}" 삭제?`} onConfirm={()=>onDelete(todo.id)} onCancel={()=>setConfirmDel(false)}/>}
@@ -840,11 +863,11 @@ function TodoForm({todo,onSave,onClose,onDelete}){
 }
 
 // ─── Routine Tab ───
-function RoutineTab({routines,onToggle,today,items,onUpdateItems}){
+function RoutineTab({routines,onToggle,today,items,onUpdateItems,wx}){
   const[view,setView]=useState("today");
   const[editing,setEditing]=useState(false);
   const[editItem,setEditItem]=useState(null); // null=closed, {}=new, {id:..}=edit
-  const[eiIcon,setEiIcon]=useState("⭐");const[eiLabel,setEiLabel]=useState("");const[eiShort,setEiShort]=useState("");
+  const[eiIcon,setEiIcon]=useState("");const[eiLabel,setEiLabel]=useState("");const[eiShort,setEiShort]=useState("");
   const[eiDays,setEiDays]=useState([]);const[eiTime,setEiTime]=useState("");
   const ITEMS=items;
   const TODAY_ITEMS=ITEMS.filter(r=>routineActive(r,today));
@@ -873,7 +896,7 @@ function RoutineTab({routines,onToggle,today,items,onUpdateItems}){
   {let d=new Date();while(true){const ds=fmt(d);const rd=routines[ds]||{};const act=ITEMS.filter(r=>routineActive(r,ds));if(act.length>0&&act.every(r=>rd[r.id])){streak++;d=new Date(d.getTime()-864e5);}else break;}}
   const stats=view!=="today"?calcStats(getDays(view)):null;
 
-  const openAdd=()=>{setEiIcon("⭐");setEiLabel("");setEiShort("");setEiDays([]);setEiTime("");setEditItem({});};
+  const openAdd=()=>{setEiIcon("");setEiLabel("");setEiShort("");setEiDays([]);setEiTime("");setEditItem({});};
   const openEdit=(r)=>{setEiIcon(r.icon);setEiLabel(r.label);setEiShort(r.short);setEiDays(r.days||[]);setEiTime(r.time||"");setEditItem(r);};
   const toggleDay=(d)=>setEiDays(prev=>prev.includes(d)?prev.filter(x=>x!==d):[...prev,d].sort());
   const saveItem=()=>{
@@ -888,111 +911,113 @@ function RoutineTab({routines,onToggle,today,items,onUpdateItems}){
   const deleteItem=(id)=>{onUpdateItems(ITEMS.filter(r=>r.id!==id));setEditItem(null);};
   const moveItem=(idx,dir)=>{const n=[...ITEMS];const t=n[idx];n[idx]=n[idx+dir];n[idx+dir]=t;onUpdateItems(n);};
 
-  const icons=["💪","📗","📘","📚","✍️","💬","🏃","🧘","💊","🎯","📊","💻","🎵","🌍","⭐","🔥","💡","📖","🗣️","✅"];
+  const icons=["","","","","","","","","","","","","","","","","","","",""];
 
   return(<div>
     {/* Today Progress */}
-    <div style={{background:"#0F172A",borderRadius:16,padding:"16px 14px",marginBottom:12}}>
+    <div style={{background:"#0F172A",borderRadius:12,padding:"16px 16px",marginBottom:12}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-        <div><div style={{fontSize:17,fontWeight:700,color:"#94A3B8",letterSpacing:1.5}}>🔥 오늘의 루틴</div>
-          <div style={{fontSize:20,fontWeight:700,color:"#E2E8F0",marginTop:2}}>{(()=>{const d=new Date();return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS_KR[d.getDay()]})`})()}</div>
-          <div style={{fontSize:33,fontWeight:900,color:"#fff",marginTop:2}}>{done}/{total} <span style={{fontSize:20,color:pct===100?"#4ADE80":"#FBBF24"}}>{pct}%</span></div></div>
+        <div><div style={{fontSize:18,fontWeight:700,color:"#94A3B8",letterSpacing:1.5}}>오늘의 루틴</div>
+          
+          <div style={{fontSize:21,fontWeight:700,color:"#E2E8F0",marginTop:2}}>{(()=>{const d=new Date();return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS_KR[d.getDay()]})`})()}</div>
+          <div style={{fontSize:36,fontWeight:900,color:"#fff",marginTop:2}}>{done}/{total} <span style={{fontSize:21,color:pct===100?"#4ADE80":"#FDBA74"}}>{pct}%</span></div></div>
         <div style={{textAlign:"center"}}>
-          <div style={{fontSize:42,fontWeight:900,color:streak>0?"#F97316":"#475569"}}>{streak}</div>
-          <div style={{fontSize:17,color:"#94A3B8",fontWeight:600}}>연속일</div></div>
+          <div style={{fontSize:42,fontWeight:900,color:streak>0?"#C2410C":"#475569"}}>{streak}</div>
+          <div style={{fontSize:18,color:"#94A3B8",fontWeight:600}}>연속일</div></div>
       </div>
-      <div style={{background:"rgba(255,255,255,0.1)",borderRadius:10,height:8,overflow:"hidden"}}>
-        <div style={{width:`${pct}%`,height:"100%",background:pct===100?"#4ADE80":"#3B82F6",borderRadius:10,transition:"width 0.5s"}}/>
+      {wx&&<div style={{marginBottom:12}}><Wx w={wx} dark/></div>}
+      <div style={{background:"rgba(255,255,255,0.1)",borderRadius:12,height:8,overflow:"hidden"}}>
+        <div style={{width:`${pct}%`,height:"100%",background:pct===100?"#4ADE80":"#1D4ED8",borderRadius:12,transition:"width 0.5s"}}/>
       </div>
-      {pct===100&&<div style={{textAlign:"center",marginTop:8,fontSize:18,color:"#4ADE80",fontWeight:700}}>🎉 오늘 루틴 완료!</div>}
+      {pct===100&&<div style={{textAlign:"center",marginTop:8,fontSize:18,color:"#4ADE80",fontWeight:700}}>오늘 루틴 완료!</div>}
     </div>
 
     {/* Edit toggle + Add button */}
-    <div style={{display:"flex",justifyContent:"flex-end",gap:6,marginBottom:8}}>
-      <button onClick={()=>setEditing(!editing)} style={{border:"none",background:editing?"#1E293B":"#F1F5F9",color:editing?"#fff":"#64748B",borderRadius:8,padding:"5px 10px",fontSize:17,fontWeight:600,cursor:"pointer"}}>{editing?"✓ 완료":"✏️ 편집"}</button>
-      {editing&&<button onClick={openAdd} style={{border:"none",background:"#3B82F6",color:"#fff",borderRadius:8,padding:"5px 10px",fontSize:17,fontWeight:600,cursor:"pointer"}}>+ 추가</button>}
+    <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginBottom:8}}>
+      <button onClick={()=>setEditing(!editing)} style={{border:"none",background:editing?"#1E293B":"#F1F5F9",color:editing?"#fff":"#64748B",borderRadius:8,padding:"4px 12px",fontSize:18,fontWeight:600,cursor:"pointer"}}>{editing?"✓ 완료":"편집"}</button>
+      {editing&&<button onClick={openAdd} style={{border:"none",background:"#1D4ED8",color:"#fff",borderRadius:8,padding:"4px 12px",fontSize:18,fontWeight:600,cursor:"pointer"}}>+ 추가</button>}
     </div>
 
     {/* Edit Modal */}
-    {editItem!==null&&<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,0.5)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:20}} onClick={()=>setEditItem(null)}>
-      <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:16,padding:20,width:"100%",maxWidth:360,boxShadow:"0 20px 60px rgba(0,0,0,0.3)"}}>
-        <div style={{fontSize:24,fontWeight:800,marginBottom:14}}>{editItem.id?"루틴 수정":"루틴 추가"}</div>
-        <div style={{fontSize:17,fontWeight:600,color:"#64748B",marginBottom:6}}>아이콘</div>
+    {editItem!==null&&<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,background:"rgba(0,0,0,0.5)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:24}} onClick={()=>setEditItem(null)}>
+      <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:12,padding:24,width:"100%",maxWidth:360,boxShadow:"0 20px 60px rgba(0,0,0,0.3)"}}>
+        <div style={{fontSize:24,fontWeight:800,marginBottom:16}}>{editItem.id?"루틴 수정":"루틴 추가"}</div>
+        <div style={{fontSize:18,fontWeight:600,color:"#64748B",marginBottom:8}}>아이콘</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:12}}>
-          {icons.map(ic=><button key={ic} onClick={()=>setEiIcon(ic)} style={{width:32,height:32,borderRadius:8,border:eiIcon===ic?"2px solid #3B82F6":"2px solid #E2E8F0",background:eiIcon===ic?"#EFF6FF":"#fff",fontSize:24,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>{ic}</button>)}
+          {icons.map(ic=><button key={ic} onClick={()=>setEiIcon(ic)} style={{width:32,height:32,borderRadius:8,border:eiIcon===ic?"2px solid #1D4ED8":"2px solid #E2E8F0",background:eiIcon===ic?"#EFF6FF":"#fff",fontSize:24,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>{ic}</button>)}
         </div>
-        <div style={{fontSize:17,fontWeight:600,color:"#64748B",marginBottom:4}}>루틴명 *</div>
-        <input value={eiLabel} onChange={e=>setEiLabel(e.target.value)} placeholder="예: 운동 30분 이상" style={{width:"100%",padding:"10px 12px",borderRadius:10,border:"2px solid #E2E8F0",fontSize:21,marginBottom:10,boxSizing:"border-box"}}/>
-        <div style={{fontSize:17,fontWeight:600,color:"#64748B",marginBottom:4}}>짧은 이름 (통계용)</div>
-        <input value={eiShort} onChange={e=>setEiShort(e.target.value)} placeholder="예: 운동" style={{width:"100%",padding:"10px 12px",borderRadius:10,border:"2px solid #E2E8F0",fontSize:21,marginBottom:10,boxSizing:"border-box"}}/>
-        <div style={{fontSize:17,fontWeight:600,color:"#64748B",marginBottom:4}}>반복 요일 <span style={{fontWeight:400,color:"#94A3B8"}}>(미선택 = 매일)</span></div>
-        <div style={{display:"flex",gap:4,marginBottom:10}}>
-          {DAYS_KR.map((d,i)=><button key={i} onClick={()=>toggleDay(i)} style={{flex:1,padding:"7px 0",borderRadius:8,border:eiDays.includes(i)?"2px solid #3B82F6":"2px solid #E2E8F0",background:eiDays.includes(i)?"#3B82F6":"#fff",color:eiDays.includes(i)?"#fff":i===0?"#EF4444":i===6?"#3B82F6":"#64748B",fontSize:18,fontWeight:700,cursor:"pointer"}}>{d}</button>)}
+        <div style={{fontSize:18,fontWeight:600,color:"#64748B",marginBottom:4}}>루틴명 *</div>
+        <input value={eiLabel} onChange={e=>setEiLabel(e.target.value)} placeholder="예: 운동 30분 이상" style={{width:"100%",padding:"12px 12px",borderRadius:12,border:"2px solid #E2E8F0",fontSize:21,marginBottom:12,boxSizing:"border-box"}}/>
+        <div style={{fontSize:18,fontWeight:600,color:"#64748B",marginBottom:4}}>짧은 이름 (통계용)</div>
+        <input value={eiShort} onChange={e=>setEiShort(e.target.value)} placeholder="예: 운동" style={{width:"100%",padding:"12px 12px",borderRadius:12,border:"2px solid #E2E8F0",fontSize:21,marginBottom:12,boxSizing:"border-box"}}/>
+        <div style={{fontSize:18,fontWeight:600,color:"#64748B",marginBottom:4}}>반복 요일 <span style={{fontWeight:400,color:"#64748B"}}>(미선택 = 매일)</span></div>
+        <div style={{display:"flex",gap:4,marginBottom:12}}>
+          {DAYS_KR.map((d,i)=><button key={i} onClick={()=>toggleDay(i)} style={{flex:1,padding:"8px 0",borderRadius:8,border:eiDays.includes(i)?"2px solid #1D4ED8":"2px solid #E2E8F0",background:eiDays.includes(i)?"#1D4ED8":"#fff",color:eiDays.includes(i)?"#fff":i===0?"#DC2626":i===6?"#1D4ED8":"#64748B",fontSize:18,fontWeight:700,cursor:"pointer"}}>{d}</button>)}
         </div>
-        <div style={{fontSize:17,fontWeight:600,color:"#64748B",marginBottom:4}}>시간 <span style={{fontWeight:400,color:"#94A3B8"}}>(선택)</span></div>
-        <input type="time" value={eiTime} onChange={e=>setEiTime(e.target.value)} style={{width:"100%",padding:"10px 12px",borderRadius:10,border:"2px solid #E2E8F0",fontSize:21,marginBottom:14,boxSizing:"border-box"}}/>
+        <div style={{fontSize:18,fontWeight:600,color:"#64748B",marginBottom:4}}>시간 <span style={{fontWeight:400,color:"#64748B"}}>(선택)</span></div>
+        <input type="time" value={eiTime} onChange={e=>setEiTime(e.target.value)} style={{width:"100%",padding:"12px 12px",borderRadius:12,border:"2px solid #E2E8F0",fontSize:21,marginBottom:16,boxSizing:"border-box"}}/>
         <div style={{display:"flex",gap:8}}>
-          {editItem.id&&<button onClick={()=>deleteItem(editItem.id)} style={{padding:"10px 0",borderRadius:10,border:"none",background:"#FEE2E2",color:"#DC2626",fontSize:20,fontWeight:700,cursor:"pointer",flex:1}}>삭제</button>}
-          <button onClick={()=>setEditItem(null)} style={{padding:"10px 0",borderRadius:10,border:"2px solid #E2E8F0",background:"#fff",color:"#64748B",fontSize:20,fontWeight:600,cursor:"pointer",flex:1}}>취소</button>
-          <button onClick={saveItem} style={{padding:"10px 0",borderRadius:10,border:"none",background:"#3B82F6",color:"#fff",fontSize:20,fontWeight:700,cursor:"pointer",flex:1.5}}>저장</button>
+          {editItem.id&&<button onClick={()=>deleteItem(editItem.id)} style={{padding:"12px 0",borderRadius:12,border:"none",background:"#FEF2F2",color:"#DC2626",fontSize:21,fontWeight:700,cursor:"pointer",flex:1}}>삭제</button>}
+          <button onClick={()=>setEditItem(null)} style={{padding:"12px 0",borderRadius:12,border:"2px solid #E2E8F0",background:"#fff",color:"#64748B",fontSize:21,fontWeight:600,cursor:"pointer",flex:1}}>취소</button>
+          <button onClick={saveItem} style={{padding:"12px 0",borderRadius:12,border:"none",background:"#1D4ED8",color:"#fff",fontSize:21,fontWeight:700,cursor:"pointer",flex:1.5}}>저장</button>
         </div>
       </div>
     </div>}
 
     {/* Checklist */}
-    <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:14}}>
+    <div className="bp-two" style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
       {(editing?ITEMS:TODAY_ITEMS).map((r,i)=>{const idx=ITEMS.indexOf(r);const checked=!!todayData[r.id];const sched=schedLabel(r);const activeToday=routineActive(r,today);const isWeekly=!!sched;return(
-        <div key={r.id} style={{display:"flex",alignItems:"center",gap:6,opacity:editing&&!activeToday?0.55:1}}>
-          <div onClick={()=>!editing&&onToggle(today,r.id)} style={{display:"flex",alignItems:"center",gap:10,padding:"12px 14px",background:checked?"#F0FDF4":isWeekly?"#FFFBEB":"#fff",borderRadius:12,cursor:editing?"default":"pointer",borderLeft:`4px solid ${checked?"#22C55E":isWeekly?"#F59E0B":"#E2E8F0"}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",transition:"all 0.2s",flex:1,minWidth:0}}>
-            <div style={{width:24,height:24,borderRadius:7,border:`2px solid ${checked?"#22C55E":"#CBD5E1"}`,background:checked?"#22C55E":"#fff",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:21,fontWeight:700,flexShrink:0,transition:"all 0.2s"}}>
+        <div key={r.id} style={{display:"flex",alignItems:"center",gap:8,opacity:editing&&!activeToday?0.55:1}}>
+          <div onClick={()=>!editing&&onToggle(today,r.id)} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 16px",background:checked?"#ECFDF5":isWeekly?"#FFF7ED":"#fff",borderRadius:12,cursor:editing?"default":"pointer",borderLeft:`4px solid ${checked?"#059669":isWeekly?"#C2410C":"#E2E8F0"}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",transition:"all 0.2s",flex:1,minWidth:0}}>
+            <div style={{width:24,height:24,borderRadius:8,border:`2px solid ${checked?"#059669":"#CBD5E1"}`,background:checked?"#059669":"#fff",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:21,fontWeight:700,flexShrink:0,transition:"all 0.2s"}}>
               {checked&&"✓"}</div>
-            <span style={{fontSize:27,flexShrink:0}}>{r.icon}</span>
+            <span style={{fontSize:28,flexShrink:0}}>{r.icon}</span>
             <div style={{flex:1,minWidth:0}}>
-              <div style={{fontSize:21,fontWeight:600,color:checked?"#16A34A":"#1E293B",textDecoration:checked?"line-through":"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.label}</div>
-              {sched&&<div style={{fontSize:17,fontWeight:700,color:"#D97706",marginTop:2}}>🔁 {sched}</div>}
+              <div style={{fontSize:21,fontWeight:600,color:checked?"#059669":"#1E293B",textDecoration:checked?"line-through":"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.label}</div>
+              {sched&&<div style={{fontSize:18,fontWeight:700,color:"#C2410C",marginTop:2}}>반복 {sched}</div>}
             </div>
-            {checked&&!editing&&<span style={{fontSize:17,color:"#22C55E",fontWeight:700}}>완료</span>}
+            {checked&&!editing&&<span style={{fontSize:18,color:"#059669",fontWeight:700}}>완료</span>}
           </div>
           {editing&&<div style={{display:"flex",flexDirection:"column",gap:2,flexShrink:0}}>
-            {idx>0&&<button onClick={()=>moveItem(idx,-1)} style={{border:"none",background:"#F1F5F9",borderRadius:4,width:24,height:20,cursor:"pointer",fontSize:17,color:"#64748B"}}>▲</button>}
-            {idx<ITEMS.length-1&&<button onClick={()=>moveItem(idx,1)} style={{border:"none",background:"#F1F5F9",borderRadius:4,width:24,height:20,cursor:"pointer",fontSize:17,color:"#64748B"}}>▼</button>}
+            {idx>0&&<button onClick={()=>moveItem(idx,-1)} style={{border:"none",background:"#F1F5F9",borderRadius:8,width:24,height:20,cursor:"pointer",fontSize:18,color:"#64748B"}}>▲</button>}
+            {idx<ITEMS.length-1&&<button onClick={()=>moveItem(idx,1)} style={{border:"none",background:"#F1F5F9",borderRadius:8,width:24,height:20,cursor:"pointer",fontSize:18,color:"#64748B"}}>▼</button>}
           </div>}
-          {editing&&<button onClick={()=>openEdit(r)} style={{border:"none",background:"#EFF6FF",borderRadius:8,width:32,height:32,cursor:"pointer",fontSize:21,flexShrink:0,color:"#3B82F6"}}>✏️</button>}
+          {editing&&<button onClick={()=>openEdit(r)} style={{border:"none",background:"#EFF6FF",borderRadius:8,minHeight:40,padding:"0 12px",cursor:"pointer",fontSize:18,fontWeight:600,flexShrink:0,color:"#1D4ED8"}}>수정</button>}
         </div>);})}
     </div>
 
     {/* Stats Toggle */}
-    <div style={{display:"flex",gap:4,marginBottom:10}}>
+    <div style={{display:"flex",gap:4,marginBottom:12}}>
       {[["today","오늘"],["week","주간"],["month","월간"],["year","연간"]].map(([k,l])=>
-        <button key={k} onClick={()=>setView(k)} style={{flex:1,padding:"7px 0",borderRadius:8,border:view===k?"2px solid #1E293B":"2px solid #E2E8F0",background:view===k?"#1E293B":"#fff",color:view===k?"#fff":"#64748B",fontWeight:700,fontSize:17,cursor:"pointer"}}>{l}</button>)}
+        <button key={k} aria-pressed={view===k} onClick={()=>setView(k)} style={{...segS(view===k),flex:1,padding:0}}>{l}</button>)}
     </div>
 
     {/* Stats View */}
-    {stats&&<div style={{background:"#fff",borderRadius:14,padding:14,boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
+    {stats&&<div style={{background:"#fff",borderRadius:12,padding:16,boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-        <div style={{fontSize:21,fontWeight:700,color:"#1E293B"}}>📊 {view==="week"?"주간":view==="month"?"월간":"연간"} 통계</div>
-        <div style={{fontSize:33,fontWeight:900,color:stats._overall.pct>=80?"#22C55E":stats._overall.pct>=50?"#F59E0B":"#EF4444"}}>{stats._overall.pct}%</div>
+        <div style={{fontSize:21,fontWeight:700,color:"#1E293B"}}>{view==="week"?"주간":view==="month"?"월간":"연간"} 통계</div>
+        <div style={{fontSize:36,fontWeight:900,color:stats._overall.pct>=80?"#059669":stats._overall.pct>=50?"#C2410C":"#DC2626"}}>{stats._overall.pct}%</div>
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:8}}>
         {ITEMS.map(r=>{const s=stats[r.id];if(!s||s.total===0)return null;return(
           <div key={r.id}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:3}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
               <span style={{fontSize:18,fontWeight:600,color:"#1E293B"}}>{r.icon} {r.short}</span>
-              <span style={{fontSize:17,color:"#64748B"}}>{s.done}/{s.total}일 ({s.pct}%)</span>
+              <span style={{fontSize:18,color:"#64748B"}}>{s.done}/{s.total}일 ({s.pct}%)</span>
             </div>
-            <div style={{background:"#F1F5F9",borderRadius:6,height:6,overflow:"hidden"}}>
-              <div style={{width:`${s.pct}%`,height:"100%",background:s.pct>=80?"#22C55E":s.pct>=50?"#F59E0B":"#EF4444",borderRadius:6,transition:"width 0.4s"}}/>
+            <div style={{background:"#F1F5F9",borderRadius:8,height:6,overflow:"hidden"}}>
+              <div style={{width:`${s.pct}%`,height:"100%",background:s.pct>=80?"#059669":s.pct>=50?"#C2410C":"#DC2626",borderRadius:8,transition:"width 0.4s"}}/>
             </div>
           </div>);})}
       </div>
       {view==="week"&&<div style={{marginTop:12}}>
-        <div style={{fontSize:17,fontWeight:700,color:"#64748B",marginBottom:6}}>일별 달성</div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3}}>
+        <div style={{fontSize:18,fontWeight:700,color:"#64748B",marginBottom:8}}>일별 달성</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:4}}>
           {stats._days.map(d=>{const rd=routines[d]||{};const act=ITEMS.filter(r=>routineActive(r,d));const cnt=act.filter(r=>rd[r.id]).length;const full=act.length>0&&cnt===act.length;const dp=pD(d);
-            return(<div key={d} style={{textAlign:"center",padding:"4px 0",borderRadius:6,background:full?"#DCFCE7":cnt>0?"#FEF3C7":"#F1F5F9"}}>
-              <div style={{fontSize:17,color:"#94A3B8"}}>{DAYS_KR[dp.getDay()]}</div>
-              <div style={{fontSize:18,fontWeight:800,color:full?"#22C55E":cnt>0?"#F59E0B":"#CBD5E1"}}>{cnt}/{act.length}</div>
-              <div style={{fontSize:17,color:"#94A3B8"}}>{dp.getDate()}일</div>
+            return(<div key={d} style={{textAlign:"center",padding:"4px 0",borderRadius:8,background:full?"#ECFDF5":cnt>0?"#FFF7ED":"#F1F5F9"}}>
+              <div style={{fontSize:18,color:"#64748B"}}>{DAYS_KR[dp.getDay()]}</div>
+              <div style={{fontSize:18,fontWeight:800,color:full?"#059669":cnt>0?"#C2410C":"#CBD5E1"}}>{cnt}/{act.length}</div>
+              <div style={{fontSize:18,color:"#64748B"}}>{dp.getDate()}일</div>
             </div>);})}
         </div>
       </div>}
@@ -1015,43 +1040,43 @@ function NewsTab({onSave,isItemSaved,onShare}){
   useEffect(()=>{fetchNews();},[]);
   const filtered=news?news.filter(a=>(newsFilter==="all"||a.category===newsFilter)&&(newsRegion==="all"||a.region===newsRegion)):[];
   return(<div>
-    <div style={{background:"#1E293B",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
-      <div style={{fontSize:17,fontWeight:700,color:"#94A3B8",letterSpacing:1.5}}>📰 오늘의 기사</div>
+    <div style={{background:"#1E293B",borderRadius:12,padding:"16px 16px",marginBottom:12}}>
+      <div style={{fontSize:18,fontWeight:700,color:"#64748B",letterSpacing:1.5}}>오늘의 기사</div>
       <div style={{fontSize:21,fontWeight:700,color:"#F1F5F9",marginTop:2}}>{todayStr}</div>
-      <div style={{fontSize:17,color:"#64748B",marginTop:2}}>바이오 · 제약 · 의료 · AI 분야</div>
+      <div style={{fontSize:18,color:"#64748B",marginTop:2}}>바이오 · 제약 · 의료 · AI 분야</div>
     </div>
     <div style={{display:"flex",gap:4,marginBottom:8,flexWrap:"wrap"}}>
       {[["all","전체"],["bio","바이오"],["pharma","제약"],["medical","의료"],["ai","AI"]].map(([k,l])=>
-        <button key={k} onClick={()=>setNewsFilter(k)} style={{padding:"4px 10px",borderRadius:16,border:newsFilter===k?"2px solid #1E293B":"2px solid #E2E8F0",background:newsFilter===k?"#1E293B":"#fff",color:newsFilter===k?"#fff":"#64748B",fontWeight:600,fontSize:17,cursor:"pointer"}}>{l}</button>)}
+        <button key={k} onClick={()=>setNewsFilter(k)} style={{padding:"4px 12px",borderRadius:12,border:newsFilter===k?"2px solid #1E293B":"2px solid #E2E8F0",background:newsFilter===k?"#1E293B":"#fff",color:newsFilter===k?"#fff":"#64748B",fontWeight:600,fontSize:18,cursor:"pointer"}}>{l}</button>)}
     </div>
-    <div style={{display:"flex",gap:4,marginBottom:10}}>
-      {[["all","전체"],["kr","🇰🇷 국내"],["intl","🌍 해외"]].map(([k,l])=>
-        <button key={k} onClick={()=>setNewsRegion(k)} style={{padding:"4px 10px",borderRadius:16,border:newsRegion===k?"2px solid #3B82F6":"2px solid #E2E8F0",background:newsRegion===k?"#EFF6FF":"#fff",color:newsRegion===k?"#2563EB":"#64748B",fontWeight:600,fontSize:17,cursor:"pointer"}}>{l}</button>)}
+    <div style={{display:"flex",gap:4,marginBottom:12}}>
+      {[["all","전체"],["kr","🇰🇷 국내"],["intl","해외"]].map(([k,l])=>
+        <button key={k} onClick={()=>setNewsRegion(k)} style={{padding:"4px 12px",borderRadius:12,border:newsRegion===k?"2px solid #1D4ED8":"2px solid #E2E8F0",background:newsRegion===k?"#EFF6FF":"#fff",color:newsRegion===k?"#1D4ED8":"#64748B",fontWeight:600,fontSize:18,cursor:"pointer"}}>{l}</button>)}
       <div style={{flex:1}}/>
-      <button onClick={fetchNews} style={{padding:"4px 10px",borderRadius:16,border:"2px solid #E2E8F0",background:"#fff",color:"#64748B",fontWeight:600,fontSize:17,cursor:"pointer"}}>🔄</button>
+      <button onClick={fetchNews} style={{padding:"4px 12px",borderRadius:12,border:"2px solid #E2E8F0",background:"#fff",color:"#64748B",fontWeight:600,fontSize:18,cursor:"pointer"}}>새로고침</button>
     </div>
-    {newsLoading?<div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}><div style={{fontSize:42}}>📰</div><div style={{fontSize:20,marginTop:4}}>기사 로딩 중...</div></div>
-    :!news?<div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}><div style={{fontSize:42}}>📰</div><div style={{fontSize:20,marginTop:4}}>기사를 불러올 수 없습니다</div><div style={{fontSize:17,marginTop:4,color:"#CBD5E1"}}>api/news.js 배포가 필요합니다</div></div>
-    :filtered.length===0?<div style={{textAlign:"center",padding:"30px 0",color:"#94A3B8"}}>해당 카테고리 기사가 없습니다</div>
+    {newsLoading?<div style={{textAlign:"center",padding:"40px 0",color:"#64748B"}}><div style={{fontSize:21,marginTop:4}}>기사 로딩 중...</div></div>
+    :!news?<div style={{textAlign:"center",padding:"40px 0",color:"#64748B"}}><div style={{fontSize:21,marginTop:4}}>기사를 불러올 수 없습니다</div><div style={{fontSize:18,marginTop:4,color:"#CBD5E1"}}>api/news.js 배포가 필요합니다</div></div>
+    :filtered.length===0?<div style={{textAlign:"center",padding:"32px 0",color:"#64748B"}}>해당 카테고리 기사가 없습니다</div>
     :<div style={{display:"flex",flexDirection:"column",gap:8}}>
       {filtered.map((a,i)=>{const saved=isItemSaved(a.link);return(
-        <div key={i} style={{background:"#fff",borderRadius:12,padding:"12px 14px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)",transition:"transform 0.15s"}}>
-          <div style={{display:"flex",gap:6,marginBottom:6,flexWrap:"wrap",alignItems:"center"}}>
-            <span style={{fontSize:17,padding:"1px 6px",borderRadius:4,fontWeight:700,
-              background:a.category==="bio"?"#DCFCE7":a.category==="pharma"?"#DBEAFE":a.category==="medical"?"#FEF3C7":"#F3E8FF",
-              color:a.category==="bio"?"#16A34A":a.category==="pharma"?"#2563EB":a.category==="medical"?"#D97706":"#7C3AED"
+        <div key={i} style={{background:"#fff",borderRadius:12,padding:"12px 16px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)",transition:"transform 0.15s"}}>
+          <div style={{display:"flex",gap:8,marginBottom:8,flexWrap:"wrap",alignItems:"center"}}>
+            <span style={{fontSize:18,padding:"1px 8px",borderRadius:8,fontWeight:700,
+              background:a.category==="bio"?"#ECFDF5":a.category==="pharma"?"#EFF6FF":a.category==="medical"?"#FFF7ED":"#EFF6FF",
+              color:a.category==="bio"?"#059669":a.category==="pharma"?"#1D4ED8":a.category==="medical"?"#C2410C":"#1D4ED8"
             }}>{a.category==="bio"?"바이오":a.category==="pharma"?"제약":a.category==="medical"?"의료":"AI"}</span>
-            <span style={{fontSize:17,padding:"1px 6px",borderRadius:4,fontWeight:600,background:a.region==="kr"?"#FFF1F2":"#F0F9FF",color:a.region==="kr"?"#E11D48":"#0369A1"}}>{a.region==="kr"?"🇰🇷 국내":"🌍 해외"}</span>
-            {a.source&&<span style={{fontSize:17,color:"#94A3B8"}}>{a.source}</span>}
+            <span style={{fontSize:18,padding:"1px 8px",borderRadius:8,fontWeight:600,background:a.region==="kr"?"#FEF2F2":"#EFF6FF",color:a.region==="kr"?"#DC2626":"#1D4ED8"}}>{a.region==="kr"?"🇰🇷 국내":"해외"}</span>
+            {a.source&&<span style={{fontSize:18,color:"#64748B"}}>{a.source}</span>}
             <div style={{flex:1}}/>
-            <button onClick={()=>onSave({...a,type:"news"})} style={{border:"none",background:"none",cursor:"pointer",fontSize:21,padding:0,color:saved?"#F59E0B":"#CBD5E1"}}>{saved?"★":"☆"}</button>
-            <button onClick={()=>onShare(a.link,a.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:24,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>📤</button>
+            <button onClick={()=>onSave({...a,type:"news"})} style={{border:"none",background:"none",cursor:"pointer",fontSize:21,padding:0,color:saved?"#C2410C":"#CBD5E1"}}>{saved?"":""}</button>
+            <button onClick={()=>onShare(a.link,a.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:18,fontWeight:600,minWidth:44,minHeight:40,padding:"0 4px",color:"#475569"}}>공유</button>
           </div>
           <a href={a.link} target="_blank" rel="noopener noreferrer" style={{textDecoration:"none"}}>
             <div style={{fontSize:21,fontWeight:700,color:"#1E293B",lineHeight:1.5,marginBottom:4,wordBreak:"keep-all"}}>{a.title}</div>
             {a.description&&<div style={{fontSize:18,color:"#64748B",lineHeight:1.5,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{a.description}</div>}
           </a>
-          <div style={{fontSize:17,color:"#94A3B8",marginTop:6}}>{a.pubDate||""}</div>
+          <div style={{fontSize:18,color:"#64748B",marginTop:8}}>{a.pubDate||""}</div>
         </div>);})}
     </div>}
   </div>);
@@ -1082,32 +1107,32 @@ function PubMedTab({onSave,isItemSaved,onShare}){
   };
   useEffect(()=>{searchPubMed("drug discovery AI");},[]);
   return(<div>
-    <div style={{background:"#064E3B",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
-      <div style={{fontSize:17,fontWeight:700,color:"#6EE7B7",letterSpacing:1.5}}>🔬 최신 논문</div>
+    <div style={{background:"#059669",borderRadius:12,padding:"16px 16px",marginBottom:12}}>
+      <div style={{fontSize:18,fontWeight:700,color:"#A7F3D0",letterSpacing:1.5}}>최신 논문</div>
       <div style={{fontSize:21,fontWeight:700,color:"#F1F5F9",marginTop:2}}>{todayStr}</div>
-      <div style={{fontSize:17,color:"#A7F3D0",marginTop:2}}>최근 7일 내 출판 논문</div>
+      <div style={{fontSize:18,color:"#A7F3D0",marginTop:2}}>최근 7일 내 출판 논문</div>
     </div>
-    <div style={{display:"flex",gap:4,marginBottom:10,flexWrap:"wrap"}}>
-      {queries.map(q=><button key={q} onClick={()=>searchPubMed(q)} style={{padding:"4px 8px",borderRadius:16,border:pmQuery===q?"2px solid #059669":"2px solid #E2E8F0",background:pmQuery===q?"#ECFDF5":"#fff",color:pmQuery===q?"#059669":"#64748B",fontWeight:600,fontSize:17,cursor:"pointer",whiteSpace:"nowrap"}}>{q}</button>)}
+    <div style={{display:"flex",gap:4,marginBottom:12,flexWrap:"wrap"}}>
+      {queries.map(q=><button key={q} onClick={()=>searchPubMed(q)} style={{padding:"4px 8px",borderRadius:12,border:pmQuery===q?"2px solid #059669":"2px solid #E2E8F0",background:pmQuery===q?"#ECFDF5":"#fff",color:pmQuery===q?"#059669":"#64748B",fontWeight:600,fontSize:18,cursor:"pointer",whiteSpace:"nowrap"}}>{q}</button>)}
     </div>
-    {pmLoading?<div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}><div style={{fontSize:42}}>🔬</div><div style={{fontSize:20,marginTop:4}}>논문 검색 중...</div></div>
-    :papers.length===0?<div style={{textAlign:"center",padding:"30px 0",color:"#94A3B8"}}>검색 결과가 없습니다</div>
-    :<div style={{display:"flex",flexDirection:"column",gap:6}}>
+    {pmLoading?<div style={{textAlign:"center",padding:"40px 0",color:"#64748B"}}><div style={{fontSize:21,marginTop:4}}>논문 검색 중...</div></div>
+    :papers.length===0?<div style={{textAlign:"center",padding:"32px 0",color:"#64748B"}}>검색 결과가 없습니다</div>
+    :<div style={{display:"flex",flexDirection:"column",gap:8}}>
       {papers.map(p=>{const saved=isItemSaved(p.link);return(
-        <div key={p.pmid} style={{background:"#fff",borderRadius:12,padding:"12px 14px",borderLeft:"4px solid #059669",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
+        <div key={p.pmid} style={{background:"#fff",borderRadius:12,padding:"12px 16px",borderLeft:"4px solid #059669",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
             <a href={p.link} target="_blank" rel="noopener noreferrer" style={{textDecoration:"none",flex:1,minWidth:0}}>
-              <div style={{fontSize:20,fontWeight:700,color:"#1E293B",lineHeight:1.5,marginBottom:4,wordBreak:"keep-all"}}>{p.title}</div>
-              <div style={{fontSize:17,color:"#64748B",marginBottom:2}}>{p.authors}{p.authors?"...":""}</div>
-              <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-                <span style={{fontSize:17,color:"#059669",fontWeight:600}}>{p.journal}</span>
-                <span style={{fontSize:17,color:"#94A3B8"}}>{p.date}</span>
-                <span style={{fontSize:17,background:"#ECFDF5",color:"#059669",padding:"1px 5px",borderRadius:4,fontWeight:600}}>PMID:{p.pmid}</span>
+              <div style={{fontSize:21,fontWeight:700,color:"#1E293B",lineHeight:1.5,marginBottom:4,wordBreak:"keep-all"}}>{p.title}</div>
+              <div style={{fontSize:18,color:"#64748B",marginBottom:2}}>{p.authors}{p.authors?"...":""}</div>
+              <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+                <span style={{fontSize:18,color:"#059669",fontWeight:600}}>{p.journal}</span>
+                <span style={{fontSize:18,color:"#64748B"}}>{p.date}</span>
+                <span style={{fontSize:18,background:"#ECFDF5",color:"#059669",padding:"1px 4px",borderRadius:8,fontWeight:600}}>PMID:{p.pmid}</span>
               </div>
             </a>
             <div style={{display:"flex",flexDirection:"column",gap:4,flexShrink:0}}>
-              <button onClick={()=>onSave({...p,type:"pubmed",category:"pubmed",region:"intl"})} style={{border:"none",background:"none",cursor:"pointer",fontSize:21,padding:0,color:saved?"#F59E0B":"#CBD5E1"}}>{saved?"★":"☆"}</button>
-              <button onClick={()=>onShare(p.link,p.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:24,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>📤</button>
+              <button onClick={()=>onSave({...p,type:"pubmed",category:"pubmed",region:"intl"})} style={{border:"none",background:"none",cursor:"pointer",fontSize:21,padding:0,color:saved?"#C2410C":"#CBD5E1"}}>{saved?"":""}</button>
+              <button onClick={()=>onShare(p.link,p.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:18,fontWeight:600,minWidth:44,minHeight:40,padding:"0 4px",color:"#475569"}}>공유</button>
             </div>
           </div>
         </div>);})}
@@ -1120,35 +1145,35 @@ function ScrapTab({items,onRemove,onShare}){
   const[filter,setFilter]=useState("all");
   const filtered=items.filter(s=>filter==="all"||s.type===filter);
   return(<div>
-    <div style={{background:"#78350F",borderRadius:14,padding:"14px 16px",marginBottom:12}}>
-      <div style={{fontSize:17,fontWeight:700,color:"#FDE68A",letterSpacing:1.5}}>📌 내 스크랩</div>
-      <div style={{fontSize:33,fontWeight:900,color:"#fff",marginTop:2}}>{items.length}<span style={{fontSize:20,color:"#FDE68A",marginLeft:6}}>건 저장됨</span></div>
+    <div style={{background:"#C2410C",borderRadius:12,padding:"16px 16px",marginBottom:12}}>
+      <div style={{fontSize:18,fontWeight:700,color:"#FED7AA",letterSpacing:1.5}}>내 스크랩</div>
+      <div style={{fontSize:36,fontWeight:900,color:"#fff",marginTop:2}}>{items.length}<span style={{fontSize:21,color:"#FED7AA",marginLeft:8}}>건 저장됨</span></div>
     </div>
-    <div style={{display:"flex",gap:4,marginBottom:10}}>
-      {[["all",`전체 (${items.length})`],["news",`📰 기사 (${items.filter(s=>s.type==="news").length})`],["pubmed",`🔬 논문 (${items.filter(s=>s.type==="pubmed").length})`]].map(([k,l])=>
-        <button key={k} onClick={()=>setFilter(k)} style={{padding:"5px 10px",borderRadius:16,border:filter===k?"2px solid #92400E":"2px solid #E2E8F0",background:filter===k?"#FEF3C7":"#fff",color:filter===k?"#92400E":"#64748B",fontWeight:600,fontSize:17,cursor:"pointer"}}>{l}</button>)}
+    <div style={{display:"flex",gap:4,marginBottom:12}}>
+      {[["all",`전체 (${items.length})`],["news",`기사 (${items.filter(s=>s.type==="news").length})`],["pubmed",`논문 (${items.filter(s=>s.type==="pubmed").length})`]].map(([k,l])=>
+        <button key={k} onClick={()=>setFilter(k)} style={{padding:"4px 12px",borderRadius:12,border:filter===k?"2px solid #C2410C":"2px solid #E2E8F0",background:filter===k?"#FFF7ED":"#fff",color:filter===k?"#C2410C":"#64748B",fontWeight:600,fontSize:18,cursor:"pointer"}}>{l}</button>)}
     </div>
-    {filtered.length===0?<div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}><div style={{fontSize:42}}>📌</div><div style={{fontSize:20,marginTop:4}}>저장한 항목이 없습니다</div><div style={{fontSize:17,marginTop:4,color:"#CBD5E1"}}>기사나 논문에서 ☆를 눌러 저장하세요</div></div>
-    :<div style={{display:"flex",flexDirection:"column",gap:6}}>
+    {filtered.length===0?<div style={{textAlign:"center",padding:"40px 0",color:"#64748B"}}><div style={{fontSize:21,marginTop:4}}>저장한 항목이 없습니다</div><div style={{fontSize:18,marginTop:4,color:"#CBD5E1"}}>기사나 논문에서 를 눌러 저장하세요</div></div>
+    :<div style={{display:"flex",flexDirection:"column",gap:8}}>
       {filtered.map(s=>(
-        <div key={s.id||s.link} style={{background:"#fff",borderRadius:12,padding:"12px 14px",borderLeft:`4px solid ${s.type==="pubmed"?"#059669":"#3B82F6"}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
+        <div key={s.id||s.link} style={{background:"#fff",borderRadius:12,padding:"12px 16px",borderLeft:`4px solid ${s.type==="pubmed"?"#059669":"#1D4ED8"}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
             <a href={s.link} target="_blank" rel="noopener noreferrer" style={{textDecoration:"none",flex:1,minWidth:0}}>
               <div style={{display:"flex",gap:4,marginBottom:4,flexWrap:"wrap"}}>
-                <span style={{fontSize:17,padding:"1px 5px",borderRadius:4,fontWeight:700,background:s.type==="pubmed"?"#ECFDF5":"#EFF6FF",color:s.type==="pubmed"?"#059669":"#2563EB"}}>{s.type==="pubmed"?"🔬 논문":"📰 기사"}</span>
-                {s.category&&s.category!=="pubmed"&&<span style={{fontSize:17,padding:"1px 5px",borderRadius:4,fontWeight:600,background:"#F8FAFC",color:"#64748B"}}>{s.category==="bio"?"바이오":s.category==="pharma"?"제약":s.category==="medical"?"의료":s.category==="ai"?"AI":s.category}</span>}
-                {s.region&&<span style={{fontSize:17,color:"#94A3B8"}}>{s.region==="kr"?"🇰🇷":"🌍"}</span>}
+                <span style={{fontSize:18,padding:"1px 4px",borderRadius:8,fontWeight:700,background:s.type==="pubmed"?"#ECFDF5":"#EFF6FF",color:s.type==="pubmed"?"#059669":"#1D4ED8"}}>{s.type==="pubmed"?"논문":"기사"}</span>
+                {s.category&&s.category!=="pubmed"&&<span style={{fontSize:18,padding:"1px 4px",borderRadius:8,fontWeight:600,background:"#F8FAFC",color:"#64748B"}}>{s.category==="bio"?"바이오":s.category==="pharma"?"제약":s.category==="medical"?"의료":s.category==="ai"?"AI":s.category}</span>}
+                {s.region&&<span style={{fontSize:18,color:"#64748B"}}>{s.region==="kr"?"국내":"해외"}</span>}
               </div>
-              <div style={{fontSize:20,fontWeight:700,color:"#1E293B",lineHeight:1.5,wordBreak:"keep-all"}}>{s.title}</div>
-              {s.journal&&<div style={{fontSize:17,color:"#059669",marginTop:2}}>{s.journal} · {s.date}</div>}
-              {s.source&&<div style={{fontSize:17,color:"#64748B",marginTop:2}}>{s.source}</div>}
+              <div style={{fontSize:21,fontWeight:700,color:"#1E293B",lineHeight:1.5,wordBreak:"keep-all"}}>{s.title}</div>
+              {s.journal&&<div style={{fontSize:18,color:"#059669",marginTop:2}}>{s.journal} · {s.date}</div>}
+              {s.source&&<div style={{fontSize:18,color:"#64748B",marginTop:2}}>{s.source}</div>}
             </a>
             <div style={{display:"flex",flexDirection:"column",gap:4,flexShrink:0}}>
-              <button onClick={()=>onShare(s.link,s.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:24,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>📤</button>
-              <button onClick={()=>onRemove(s)} style={{border:"none",background:"none",cursor:"pointer",fontSize:18,padding:0,color:"#EF4444"}}>🗑</button>
+              <button onClick={()=>onShare(s.link,s.title)} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:18,fontWeight:600,minWidth:44,minHeight:40,padding:"0 4px",color:"#475569"}}>공유</button>
+              <button onClick={()=>onRemove(s)} style={{border:"none",background:"none",cursor:"pointer",fontSize:18,padding:0,color:"#DC2626"}}>삭제</button>
             </div>
           </div>
-          <div style={{fontSize:17,color:"#CBD5E1",marginTop:4}}>저장: {s.savedDate?new Date(s.savedDate).toLocaleDateString("ko-KR"):""}</div>
+          <div style={{fontSize:18,color:"#CBD5E1",marginTop:4}}>저장: {s.savedDate?new Date(s.savedDate).toLocaleDateString("ko-KR"):""}</div>
         </div>))}
     </div>}
   </div>);
@@ -1171,6 +1196,7 @@ function BizPlanner(){
   const doorayRun=useRef({busy:false,last:0});
   const[toast,setToast]=useState("");
   const[city,setCity]=useState(()=>{const c=ld("bp-weather-city","서울");return CITIES[c]?c:"서울";});
+  const wx=useForecast(city);
   useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(""),6000);return()=>clearTimeout(t);},[toast]);
   const[checkedEvs,setCheckedEvs]=useState(()=>{try{return JSON.parse(localStorage.getItem("bp-checked-evs")||"[]");}catch{return[];}});
   const[showChecked,setShowChecked]=useState(false);
@@ -1613,13 +1639,13 @@ function BizPlanner(){
   const tabItems=[{k:"routine",i:"🔥",l:"루틴",badge:routineDone<todayRoutineItems.length?todayRoutineItems.length-routineDone:0},{k:"schedule",i:"📅",l:"일정"},{k:"todo",i:"✅",l:"할일",badge:activeTd},{k:"news",i:"📰",l:"기사"},{k:"pubmed",i:"🔬",l:"PubMed"},{k:"scrap",i:"📌",l:"스크랩",badge:savedItems.length||0}];
 
   if(authLoading)return(<div style={{display:"flex",justifyContent:"center",alignItems:"center",height:"100vh",background:"#F8FAFC"}}>
-    <div style={{textAlign:"center"}}><div style={{fontSize:60,marginBottom:10}}>📅</div><div style={{color:"#64748B",fontSize:20}}>인증 확인 중...</div></div></div>);
+    <div style={{textAlign:"center"}}><div style={{color:"#64748B",fontSize:21}}>인증 확인 중...</div></div></div>);
 
   // Show login screen if Firebase is configured but not logged in
   if(fbReady&&!user&&!skipLogin)return(<LoginScreen onLogin={login} onSkip={()=>{setSkipLogin(true);localStorage.setItem("bp-skip-login","1");}}/>);
 
   if(loading)return(<div style={{display:"flex",justifyContent:"center",alignItems:"center",height:"100vh",background:"#F8FAFC"}}>
-    <div style={{textAlign:"center"}}><div style={{fontSize:60,marginBottom:10}}>📅</div><div style={{color:"#64748B",fontSize:20}}>{cloudSt==="syncing"?"클라우드 동기화 중...":"로딩 중..."}</div></div></div>);
+    <div style={{textAlign:"center"}}><div style={{color:"#64748B",fontSize:21}}>{cloudSt==="syncing"?"클라우드 동기화 중...":"로딩 중..."}</div></div></div>);
 
   return(
     <div className="bp-app" style={{background:"#F1F5F9",fontFamily:"'Noto Sans KR','Pretendard',-apple-system,sans-serif"}}>
@@ -1630,9 +1656,9 @@ function BizPlanner(){
         <div className="bp-main-content" style={{maxWidth:600,margin:"0 auto",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
           <div style={{fontWeight:800,fontSize:17,letterSpacing:"-0.5px",whiteSpace:"nowrap"}}>김호 정신차려!</div>
           <div style={{display:"flex",alignItems:"center",gap:6,minWidth:0}}>
-            {user&&cloudSt==="error"&&<span style={{fontSize:12,color:"#FCA5A5",fontWeight:600,whiteSpace:"nowrap"}}>저장 오류</span>}
+            {user&&cloudSt==="error"&&<span style={{fontSize:12,color:"#FECACA",fontWeight:600,whiteSpace:"nowrap"}}>저장 오류</span>}
             <button onClick={syncDooray} disabled={dooray.st==="syncing"||dooray.st==="login"} aria-label="두레이 캘린더 동기화" style={headBtnS}>
-              <span style={{width:7,height:7,borderRadius:"50%",flexShrink:0,background:dooray.st==="synced"?"#4ADE80":dooray.st==="syncing"?"#FBBF24":dooray.st==="error"?"#F87171":"#64748B",animation:dooray.st==="syncing"?"pulse 1s infinite":"none"}}/>
+              <span style={{width:7,height:7,borderRadius:"50%",flexShrink:0,background:dooray.st==="synced"?"#4ADE80":dooray.st==="syncing"?"#FDBA74":dooray.st==="error"?"#DC2626":"#64748B",animation:dooray.st==="syncing"?"pulse 1s infinite":"none"}}/>
               두레이{dooray.st==="synced"?` · ${ago(dooray.at)}`:dooray.st==="syncing"?" · 동기화 중":dooray.st==="error"?" · 오류":dooray.st==="login"?" · 로그인 필요":""}
             </button>
             {!user&&fbReady&&<button onClick={login} disabled={loginPending} style={headBtnS}>{loginPending?"로그인 중":"로그인"}</button>}
@@ -1648,35 +1674,35 @@ function BizPlanner(){
       <div className="bp-main-content" style={{maxWidth:600,margin:"0 auto",padding:"0 12px"}}>
 
         {/* Search */}
-        <div style={{margin:"10px 0",position:"relative"}}>
+        {(tab==="schedule"||tab==="todo"||search)&&<div style={{margin:"12px 0",position:"relative"}}>
           <input value={search} onChange={e=>{setSearch(e.target.value);if(e.target.value)setGlobalSearch(true);else setGlobalSearch(false);}}
-            placeholder="일정, 할 일 검색" aria-label="전체 검색" style={{...inpS,background:"#fff",borderRadius:10,paddingRight:40,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}/>
-          {search&&<button onClick={()=>{setSearch("");setGlobalSearch(false);}} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",border:"none",background:"none",color:"#94A3B8",cursor:"pointer",fontSize:23}}>✕</button>}
-        </div>
+            placeholder="일정, 할 일 검색" aria-label="전체 검색" style={{...inpS,background:"#fff",borderRadius:12,paddingRight:40,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}/>
+          {search&&<button onClick={()=>{setSearch("");setGlobalSearch(false);}} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",border:"none",background:"none",color:"#64748B",cursor:"pointer",fontSize:24}}>✕</button>}
+        </div>}
 
         {/* Global Search Results */}
         {gResults&&(gResults.events.length+gResults.todos.length+gResults.archivedTodos.length)>0&&(
-          <div style={{background:"#fff",borderRadius:10,marginTop:6,padding:10,boxShadow:"0 2px 8px rgba(0,0,0,0.06)",maxHeight:260,overflow:"auto"}}>
-            <div style={{fontSize:17,fontWeight:700,color:"#94A3B8",marginBottom:6}}>검색 결과 ({gResults.events.length+gResults.todos.length+gResults.archivedTodos.length}건)</div>
+          <div style={{background:"#fff",borderRadius:12,marginTop:8,padding:12,boxShadow:"0 2px 8px rgba(0,0,0,0.06)",maxHeight:260,overflow:"auto"}}>
+            <div style={{fontSize:18,fontWeight:700,color:"#64748B",marginBottom:8}}>검색 결과 ({gResults.events.length+gResults.todos.length+gResults.archivedTodos.length}건)</div>
             {gResults.events.map(e=><div key={e.id} onClick={()=>{setEditEv(e);setShowEF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
-              <span>📅</span><span style={{flex:1,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</span><span style={{fontSize:17,color:"#94A3B8",flexShrink:0}}>{e.date}</span></div>)}
+              <span className="bp-kind">일정</span><span style={{flex:1,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</span><span style={{fontSize:18,color:"#64748B",flexShrink:0}}>{e.date}</span></div>)}
             {gResults.todos.map(t=><div key={t.id} onClick={()=>{setEditTd(t);setShowTF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
-              <span>✅</span><span style={{flex:1,fontWeight:600}}>{t.title}</span></div>)}
+              <span className="bp-kind">할일</span><span style={{flex:1,fontWeight:600}}>{t.title}</span></div>)}
             {gResults.archivedTodos.map(t=><div key={t.id} onClick={()=>{setTab("todo");setTodoView("archive");setTArchQ(t.title);setGlobalSearch(false);setSearch("");}} style={{...searchResultS,opacity:0.7}}>
-              <span>📦</span><span style={{flex:1,fontWeight:600}}>{t.title}</span><span style={{fontSize:17,color:"#15803D",fontWeight:700}}>완료</span></div>)}
+              <span className="bp-kind">보관</span><span style={{flex:1,fontWeight:600}}>{t.title}</span><span style={{fontSize:18,color:"#059669",fontWeight:700}}>완료</span></div>)}
           </div>
         )}
 
         {/* ═══ SCHEDULE ═══ */}
         {/* ═══ ROUTINE ═══ */}
-        {tab==="routine"&&<RoutineTab routines={routines} onToggle={toggleRoutine} today={TODAY} items={routineItems} onUpdateItems={updateRoutineItems}/>}
+        {tab==="routine"&&<RoutineTab routines={routines} onToggle={toggleRoutine} today={TODAY} items={routineItems} onUpdateItems={updateRoutineItems} wx={wx[TODAY]}/>}
 
         {/* ═══ SCHEDULE ═══ */}
         {tab==="schedule"&&<div role="group" aria-label="보기" style={{display:"flex",gap:4,marginTop:12}}>
           {[["cal","달력"],["week","주간 표"]].map(([k,l])=><button key={k} aria-pressed={schedView===k} onClick={()=>{setSchedView(k);sv("bp-sched-view",k);}}
-            style={{flex:1,maxWidth:160,minHeight:40,borderRadius:8,border:"1px solid "+(schedView===k?"#0F172A":"#CBD5E1"),background:schedView===k?"#0F172A":"#fff",color:schedView===k?"#fff":"#334155",fontSize:21,fontWeight:600,cursor:"pointer"}}>{l}</button>)}
+            style={{...segS(schedView===k),flex:1,maxWidth:200}}>{l}</button>)}
         </div>}
-        {tab==="schedule"&&schedView==="week"&&<WeekTable events={dEvents} onOpen={e=>{setEditEv(e);setShowEF(true);}} onAddTodo={addTodoFromEv} added={new Set(todos.map(t=>t.srcEv).filter(Boolean))}/>}
+        {tab==="schedule"&&schedView==="week"&&<WeekTable events={dEvents} onOpen={e=>{setEditEv(e);setShowEF(true);}} onAddTodo={addTodoFromEv} wx={wx} added={new Set(todos.map(t=>t.srcEv).filter(Boolean))}/>}
         {tab==="schedule"&&schedView!=="week"&&<div className="bp-schedule"><div>
           <Dashboard events={evAll} todos={todos}/>
           <CountdownAlarm events={evAll}/>
@@ -1686,27 +1712,28 @@ function BizPlanner(){
           
           </div><div>
           {/* Day Events */}
-          <div className="bp-day" style={{marginTop:14}}>
+          <div className="bp-day" style={{marginTop:16}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-              <h3 style={{margin:0,fontSize:23,fontWeight:700,color:"#1E293B",wordBreak:"keep-all"}}>{dateLbl}{dayEvs.length>0&&<span style={{fontSize:17,color:"#94A3B8",fontWeight:400}}> ({dayEvsVisible.length}건{dayEvsChecked.length>0?` · ✓${dayEvsChecked.length}`:""}{dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length>0?` · 완료${dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length}`:""})</span>}</h3>
-              {dayEvsChecked.length>0&&<button onClick={()=>setShowChecked(!showChecked)} style={{fontSize:17,padding:"3px 8px",borderRadius:6,border:"1px solid #E2E8F0",background:showChecked?"#1E293B":"#F8FAFC",color:showChecked?"#fff":"#64748B",fontWeight:600,cursor:"pointer"}}>
+              <h3 style={{margin:0,fontSize:24,fontWeight:700,color:"#1E293B",wordBreak:"keep-all"}}>{dateLbl}{dayEvs.length>0&&<span style={{fontSize:18,color:"#64748B",fontWeight:400}}> ({dayEvsVisible.length}건{dayEvsChecked.length>0?` · ✓${dayEvsChecked.length}`:""}{dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length>0?` · 완료${dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length}`:""})</span>}</h3>
+              {dayEvsChecked.length>0&&<button onClick={()=>setShowChecked(!showChecked)} style={{fontSize:18,padding:"4px 8px",borderRadius:8,border:"1px solid #E2E8F0",background:showChecked?"#1E293B":"#F8FAFC",color:showChecked?"#fff":"#64748B",fontWeight:600,cursor:"pointer"}}>
                 {showChecked?"✓ 숨기기":`✓ ${dayEvsChecked.length}건 보기`}
               </button>}
             </div>
-            {dayEvsVisible.length===0&&dayEvsChecked.length===0?<div style={{textAlign:"center",padding:"24px 0",color:"#94A3B8"}}>
-              <div style={{fontSize:36,marginBottom:4}}>🌤</div>
-              <div style={{fontSize:20}}>일정이 없습니다</div>
+            {wx[selDate]&&<div style={{marginBottom:12}}><Wx w={wx[selDate]}/></div>}
+            {dayEvsVisible.length===0&&dayEvsChecked.length===0?<div style={{textAlign:"center",padding:"24px 0",color:"#64748B"}}>
+              
+              <div style={{fontSize:21}}>일정이 없습니다</div>
               {(()=>{const next=evAll.filter(e=>e.date>selDate).sort((a,b)=>a.date.localeCompare(b.date))[0];
-                return next?<div style={{fontSize:17,marginTop:5,color:"#3B82F6",cursor:"pointer"}} onClick={()=>setSelDate(next.date)}>다음: {next.date} — {next.title} →</div>:null;})()}
+                return next?<div style={{fontSize:18,marginTop:4,color:"#1D4ED8",cursor:"pointer"}} onClick={()=>setSelDate(next.date)}>다음: {next.date} — {next.title} →</div>:null;})()}
             </div>
             :<>
-              {dayEvsVisible.length===0&&<div style={{textAlign:"center",padding:"12px 0",color:"#94A3B8",fontSize:18}}>모든 일정이 체크됨</div>}
-              <div style={{display:"flex",flexDirection:"column",gap:6}}>
+              {dayEvsVisible.length===0&&<div style={{textAlign:"center",padding:"12px 0",color:"#64748B",fontSize:18}}>모든 일정이 체크됨</div>}
+              <div style={{display:"flex",flexDirection:"column",gap:8}}>
                 {dayEvsVisible.map(ev=><EventCard key={ev.id} ev={ev} isPast={isEvPast(ev)} isChecked={false} onToggleCheck={toggleCheck} onEdit={e=>{setEditEv(e);setShowEF(true);}} onShare={setShareItem}/>)}
               </div>
               {/* Checked events (hidden by default) */}
               {showChecked&&dayEvsChecked.length>0&&<>
-                <div style={{fontSize:17,fontWeight:700,color:"#94A3B8",margin:"10px 0 4px",display:"flex",alignItems:"center",gap:6}}>
+                <div style={{fontSize:18,fontWeight:700,color:"#64748B",margin:"12px 0 4px",display:"flex",alignItems:"center",gap:8}}>
                   <div style={{flex:1,height:1,background:"#E2E8F0"}}/>
                   <span>✓ 체크된 일정 ({dayEvsChecked.length})</span>
                   <div style={{flex:1,height:1,background:"#E2E8F0"}}/>
@@ -1720,27 +1747,27 @@ function BizPlanner(){
 
           {/* Upcoming (tomorrow+) */}
           {upcoming.length>0&&<div style={{marginTop:16}}>
-            <h3 style={{margin:"0 0 6px",fontSize:21,fontWeight:700,color:"#1E293B"}}>📌 다가오는 일정 (내일~)</h3>
+            <h3 style={{margin:"0 0 8px",fontSize:21,fontWeight:700,color:"#1E293B"}}>다가오는 일정 (내일~)</h3>
             <div style={{display:"flex",flexDirection:"column",gap:4}}>
               {upcoming.map(ev=>{const d=pD(ev.date);const isDooray=ev.source==="dooray";const isMulti=ev.endDate&&ev.endDate!==ev.date;return(
-                <div key={ev.id+ev.date} onClick={()=>{setSelDate(ev.date);setEditEv(ev);setShowEF(true);}} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 10px",background:"#fff",borderRadius:10,cursor:"pointer",boxShadow:"0 1px 2px rgba(0,0,0,0.03)"}}>
+                <div key={ev.id+ev.date} onClick={()=>{setSelDate(ev.date);setEditEv(ev);setShowEF(true);}} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",background:"#fff",borderRadius:12,cursor:"pointer",boxShadow:"0 1px 2px rgba(0,0,0,0.03)"}}>
                   <div style={{width:34,textAlign:"center",flexShrink:0}}>
-                    <div style={{fontSize:17,fontWeight:700,color:"#94A3B8"}}>{MONTHS_KR[d.getMonth()]}</div>
-                    <div style={{fontSize:23,fontWeight:800,color:"#1E293B"}}>{d.getDate()}</div>
-                    <div style={{fontSize:17,color:d.getDay()===0?"#EF4444":d.getDay()===6?"#3B82F6":"#94A3B8"}}>{DAYS_KR[d.getDay()]}</div>
+                    <div style={{fontSize:18,fontWeight:700,color:"#64748B"}}>{MONTHS_KR[d.getMonth()]}</div>
+                    <div style={{fontSize:24,fontWeight:800,color:"#1E293B"}}>{d.getDate()}</div>
+                    <div style={{fontSize:18,color:d.getDay()===0?"#DC2626":d.getDay()===6?"#1D4ED8":"#94A3B8"}}>{DAYS_KR[d.getDay()]}</div>
                   </div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontSize:18,fontWeight:600,color:"#1E293B",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",wordBreak:"keep-all"}}>{CAT[ev.category]?.i} {ev.title}</div>
-                    <div style={{fontSize:17,color:"#94A3B8",display:"flex",gap:4,flexWrap:"wrap",marginTop:1}}>
+                    <div style={{fontSize:18,color:"#64748B",display:"flex",gap:4,flexWrap:"wrap",marginTop:1}}>
                       {ev.time&&<span>{ev.time}</span>}
                       {ev.location&&<span>· {ev.location}</span>}
-                      {isMulti&&<span style={{color:"#3B82F6"}}>~{ev.endDate}</span>}
+                      {isMulti&&<span style={{color:"#1D4ED8"}}>~{ev.endDate}</span>}
                     </div>
-                    {ev.attendees&&<div style={{fontSize:17,color:"#2563EB",marginTop:1}}>👥 {ev.attendees}</div>}
+                    {ev.attendees&&<div style={{fontSize:18,color:"#1D4ED8",marginTop:1}}>참석 {ev.attendees}</div>}
                   </div>
                   <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,flexShrink:0}}>
-                    <div style={{width:6,height:6,borderRadius:"50%",background:isDooray?"#3E6FE0":PRI[ev.priority]?.dot||"#94A3B8"}}/>
-                    {isDooray&&<span style={{fontSize:17,color:"#3E6FE0",fontWeight:600}}>D</span>}
+                    <div style={{width:6,height:6,borderRadius:"50%",background:isDooray?"#1D4ED8":PRI[ev.priority]?.dot||"#94A3B8"}}/>
+                    {isDooray&&<span style={{fontSize:18,color:"#1D4ED8",fontWeight:600}}>D</span>}
                   </div>
                 </div>);})}</div></div>}
         </div></div>}
@@ -1748,74 +1775,74 @@ function BizPlanner(){
         {/* ═══ TODO ═══ */}
         {tab==="todo"&&<>
           <div style={{display:"flex",gap:4,marginBottom:8}}>
-            <button onClick={()=>setTodoView("active")} style={{flex:1,padding:"7px 0",borderRadius:8,border:todoView==="active"?"2px solid #1E293B":"2px solid #E2E8F0",background:todoView==="active"?"#1E293B":"#fff",color:todoView==="active"?"#fff":"#64748B",fontWeight:700,fontSize:17,cursor:"pointer"}}>✅ 할일 {todos.length}</button>
-            <button onClick={()=>setTodoView("archive")} style={{flex:1,padding:"7px 0",borderRadius:8,border:todoView==="archive"?"2px solid #15803D":"2px solid #E2E8F0",background:todoView==="archive"?"#15803D":"#fff",color:todoView==="archive"?"#fff":"#64748B",fontWeight:700,fontSize:17,cursor:"pointer"}}>📦 완료 보관함 {todoArchive.length}</button>
+            <button aria-pressed={todoView==="active"} onClick={()=>setTodoView("active")} style={{...segS(todoView==="active"),flex:1,maxWidth:200}}>할일 {todos.length}</button>
+            <button aria-pressed={todoView==="archive"} onClick={()=>setTodoView("archive")} style={{...segS(todoView==="archive"),flex:1,maxWidth:200}}>완료 보관함 {todoArchive.length}</button>
           </div>
           {todoView==="archive"&&<>
-            <input value={tArchQ} onChange={e=>setTArchQ(e.target.value)} placeholder="🔍 보관함 검색 (제목·메모·카테고리·마감일)" style={{width:"100%",padding:"9px 12px",borderRadius:10,border:"2px solid #BBF7D0",fontSize:20,marginBottom:8,boxSizing:"border-box",background:"#F0FDF4"}}/>
-            {fTArch.length===0?<div style={{textAlign:"center",padding:"30px 0",color:"#94A3B8"}}><div style={{fontSize:42}}>📦</div><div style={{fontSize:20,marginTop:4}}>{tArchQ?"검색 결과 없음":"보관된 할일이 없습니다"}</div><div style={{fontSize:17,marginTop:4,color:"#CBD5E1"}}>완료한 할일에서 📦 버튼을 누르면 이곳에 보관됩니다</div></div>
-            :<div style={{display:"flex",flexDirection:"column",gap:6}}>
+            <input value={tArchQ} onChange={e=>setTArchQ(e.target.value)} placeholder="보관함 검색 (제목·메모·카테고리·마감일)" style={{width:"100%",padding:"8px 12px",borderRadius:12,border:"2px solid #A7F3D0",fontSize:21,marginBottom:8,boxSizing:"border-box",background:"#ECFDF5"}}/>
+            {fTArch.length===0?<div style={{textAlign:"center",padding:"32px 0",color:"#64748B"}}><div style={{fontSize:21,marginTop:4}}>{tArchQ?"검색 결과 없음":"보관된 할일이 없습니다"}</div><div style={{fontSize:18,marginTop:4,color:"#CBD5E1"}}>완료한 할일에서 보관 버튼을 누르면 이곳에 보관됩니다</div></div>
+            :<div style={{display:"flex",flexDirection:"column",gap:8}}>
               {fTArch.map(td=>{const p=PRI[td.priority]||PRI.medium;const work=td.completedDate&&td.createdDate?dBtw(td.createdDate,td.completedDate):null;return(
-                <div key={td.id} style={{background:"#F8FAFC",borderRadius:10,padding:"10px 12px",borderLeft:"4px solid #10B981",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
-                  <div style={{fontSize:20,fontWeight:600,color:"#334155"}}>{td.title}</div>
-                  <div style={{display:"flex",gap:4,marginTop:3,flexWrap:"wrap",alignItems:"center"}}>
-                    <span style={{fontSize:17,background:p.bg,color:p.text,borderRadius:3,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
-                    <span style={{fontSize:17,color:"#94A3B8"}}>{td.category}</span>
-                    {td.dueDate&&<span style={{fontSize:17,color:"#94A3B8"}}>마감 {td.dueDate}</span>}
-                    {td.completedDate&&<span style={{fontSize:17,color:"#10B981"}}>완료 {td.completedDate}{work!==null?` (${work}일 소요)`:""}</span>}
+                <div key={td.id} style={{background:"#F8FAFC",borderRadius:12,padding:"12px 12px",borderLeft:"4px solid #059669",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
+                  <div style={{fontSize:21,fontWeight:600,color:"#1E293B"}}>{td.title}</div>
+                  <div style={{display:"flex",gap:4,marginTop:4,flexWrap:"wrap",alignItems:"center"}}>
+                    <span style={{fontSize:18,background:p.bg,color:p.text,borderRadius:8,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
+                    <span style={{fontSize:18,color:"#64748B"}}>{td.category}</span>
+                    {td.dueDate&&<span style={{fontSize:18,color:"#64748B"}}>마감 {td.dueDate}</span>}
+                    {td.completedDate&&<span style={{fontSize:18,color:"#059669"}}>완료 {td.completedDate}{work!==null?` (${work}일 소요)`:""}</span>}
                   </div>
-                  {td.notes&&<div style={{fontSize:17,color:"#64748B",marginTop:4,whiteSpace:"pre-wrap",maxHeight:48,overflow:"hidden"}}>{td.notes}</div>}
-                  <div style={{display:"flex",alignItems:"center",gap:6,marginTop:6}}>
-                    <span style={{fontSize:17,color:"#94A3B8",flex:1}}>보관 {(td.archivedAt||"").substring(0,10)}</span>
-                    <button onClick={()=>setShareItem({title:td.title,content:`[할일·완료] ${td.title}\n우선순위: ${p.label}\n카테고리: ${td.category}${td.dueDate?`\n마감: ${td.dueDate}`:""}${td.completedDate?`\n완료: ${td.completedDate}`:""}${td.notes?`\n메모: ${td.notes}`:""}`})} style={{border:"none",background:"#F1F5F9",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:17,color:"#64748B"}}>📤</button>
-                    <button onClick={()=>unarchiveTd(td.id)} style={{border:"none",background:"#EFF6FF",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:17,fontWeight:700,color:"#2563EB"}}>↩ 복원</button>
-                    <button onClick={()=>{if(confirm(`"${td.title}" 영구 삭제?`))delArchivedTd(td.id);}} style={{border:"none",background:"#FEE2E2",borderRadius:6,padding:"4px 8px",cursor:"pointer",fontSize:17,fontWeight:700,color:"#DC2626"}}>삭제</button>
+                  {td.notes&&<div style={{fontSize:18,color:"#64748B",marginTop:4,whiteSpace:"pre-wrap",maxHeight:48,overflow:"hidden"}}>{td.notes}</div>}
+                  <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8}}>
+                    <span style={{fontSize:18,color:"#64748B",flex:1}}>보관 {(td.archivedAt||"").substring(0,10)}</span>
+                    <button onClick={()=>setShareItem({title:td.title,content:`[할일·완료] ${td.title}\n우선순위: ${p.label}\n카테고리: ${td.category}${td.dueDate?`\n마감: ${td.dueDate}`:""}${td.completedDate?`\n완료: ${td.completedDate}`:""}${td.notes?`\n메모: ${td.notes}`:""}`})} style={{border:"none",background:"#F1F5F9",borderRadius:8,padding:"4px 8px",cursor:"pointer",fontSize:18,color:"#64748B"}}>공유</button>
+                    <button onClick={()=>unarchiveTd(td.id)} style={{border:"none",background:"#EFF6FF",borderRadius:8,padding:"4px 8px",cursor:"pointer",fontSize:18,fontWeight:700,color:"#1D4ED8"}}>↩ 복원</button>
+                    <button onClick={()=>{if(confirm(`"${td.title}" 영구 삭제?`))delArchivedTd(td.id);}} style={{border:"none",background:"#FEF2F2",borderRadius:8,padding:"4px 8px",cursor:"pointer",fontSize:18,fontWeight:700,color:"#DC2626"}}>삭제</button>
                   </div>
                 </div>);})}</div>}
           </>}
           {todoView==="active"&&<>
           <div style={{display:"flex",gap:4,marginBottom:8,alignItems:"center",flexWrap:"wrap"}}>
             {[["all","전체",todos.length],["active","진행중",todos.filter(t=>!t.completed).length],["completed","완료",todos.filter(t=>t.completed).length]].map(([k,l,c])=>
-              <button key={k} onClick={()=>setTodoFilt(k)} style={{padding:"5px 10px",borderRadius:16,border:todoFilt===k?"2px solid #1E293B":"2px solid #E2E8F0",background:todoFilt===k?"#1E293B":"#fff",color:todoFilt===k?"#fff":"#64748B",fontWeight:600,fontSize:17,cursor:"pointer"}}>{l}({c})</button>)}
+              <button key={k} onClick={()=>setTodoFilt(k)} style={{padding:"4px 12px",borderRadius:12,border:todoFilt===k?"2px solid #1E293B":"2px solid #E2E8F0",background:todoFilt===k?"#1E293B":"#fff",color:todoFilt===k?"#fff":"#64748B",fontWeight:600,fontSize:18,cursor:"pointer"}}>{l}({c})</button>)}
             <div style={{flex:1}}/>
-            <select value={todoSort} onChange={e=>setTodoSort(e.target.value)} style={{padding:"4px 8px",borderRadius:6,border:"1.5px solid #E2E8F0",fontSize:17,color:"#64748B",background:"#fff"}}>
+            <select value={todoSort} onChange={e=>setTodoSort(e.target.value)} style={{padding:"4px 8px",borderRadius:8,border:"1.5px solid #E2E8F0",fontSize:18,color:"#64748B",background:"#fff"}}>
               <option value="priority">중요도</option><option value="due">마감일</option>
             </select>
           </div>
-          {fTodos.length===0?<div style={{textAlign:"center",padding:"30px 0",color:"#94A3B8"}}><div style={{fontSize:42}}>✨</div><div style={{fontSize:20,marginTop:4}}>{todoFilt==="completed"?"완료 항목 없음":"할 일 없음"}</div></div>
-          :<div style={{display:"flex",flexDirection:"column",gap:6}}>
+          {fTodos.length===0?<div style={{textAlign:"center",padding:"32px 0",color:"#64748B"}}><div style={{fontSize:21,marginTop:4}}>{todoFilt==="completed"?"완료 항목 없음":"할 일 없음"}</div></div>
+          :<div className="bp-two" style={{display:"flex",flexDirection:"column",gap:8}}>
             {fTodos.map(td=>{const p=PRI[td.priority];const days=dBtw(td.createdDate,TODAY);const work=td.completed&&td.completedDate?dBtw(td.createdDate,td.completedDate):null;
               const overdue=!td.completed&&td.dueDate&&td.dueDate<TODAY;const dueSoon=!td.completed&&td.dueDate&&!overdue&&dBtw(TODAY,td.dueDate)<=2;
-              return(<div key={td.id} style={{background:"#fff",borderRadius:10,padding:"10px 12px",borderLeft:`4px solid ${td.completed?"#10B981":overdue?"#EF4444":p.dot}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",opacity:td.completed?0.7:1}}>
+              return(<div key={td.id} style={{background:"#fff",borderRadius:12,padding:"12px 12px",borderLeft:`4px solid ${td.completed?"#059669":overdue?"#DC2626":p.dot}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",opacity:td.completed?0.7:1}}>
                 <div style={{display:"flex",alignItems:"center",gap:8}}>
-                  <button onClick={()=>togTd(td.id)} style={{width:20,height:20,borderRadius:5,border:`2px solid ${td.completed?"#10B981":"#CBD5E1"}`,background:td.completed?"#10B981":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:17,flexShrink:0}}>{td.completed&&"✓"}</button>
+                  <button onClick={()=>togTd(td.id)} style={{width:20,height:20,borderRadius:8,border:`2px solid ${td.completed?"#059669":"#CBD5E1"}`,background:td.completed?"#059669":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:18,flexShrink:0}}>{td.completed&&"✓"}</button>
                   <div style={{flex:1,cursor:"pointer",minWidth:0}} onClick={()=>{setEditTd(td);setShowTF(true);}}>
-                    <div style={{fontSize:20,fontWeight:600,color:td.completed?"#94A3B8":"#1E293B",textDecoration:td.completed?"line-through":"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",wordBreak:"keep-all"}}>{td.title}</div>
+                    <div style={{fontSize:21,fontWeight:600,color:td.completed?"#94A3B8":"#1E293B",textDecoration:td.completed?"line-through":"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",wordBreak:"keep-all"}}>{td.title}</div>
                     <div style={{display:"flex",gap:4,marginTop:2,flexWrap:"wrap",alignItems:"center"}}>
-                      <span style={{fontSize:17,background:p.bg,color:p.text,borderRadius:3,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
-                      <span style={{fontSize:17,color:"#94A3B8"}}>{td.category}</span>
-                      {!td.completed&&<span style={{fontSize:17,color:days>7?"#EF4444":"#64748B"}}>⏱{days}일</span>}
-                      {work!==null&&<span style={{fontSize:17,color:"#10B981"}}>✅{work}일</span>}
-                      {td.dueDate&&!td.completed&&<span style={{fontSize:17,color:overdue?"#EF4444":dueSoon?"#F97316":"#64748B",fontWeight:overdue||dueSoon?700:400}}>
-                        {overdue?`🚨${Math.abs(dBtw(td.dueDate,TODAY))}일초과`:`D-${dBtw(TODAY,td.dueDate)}`}</span>}
+                      <span style={{fontSize:18,background:p.bg,color:p.text,borderRadius:8,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
+                      <span style={{fontSize:18,color:"#64748B"}}>{td.category}</span>
+                      {!td.completed&&<span style={{fontSize:18,color:days>7?"#DC2626":"#64748B"}}>경과 {days}일</span>}
+                      {work!==null&&<span style={{fontSize:18,color:"#059669"}}>{work}일</span>}
+                      {td.dueDate&&!td.completed&&<span style={{fontSize:18,color:overdue?"#DC2626":dueSoon?"#C2410C":"#64748B",fontWeight:overdue||dueSoon?700:400}}>
+                        {overdue?`초과 ${Math.abs(dBtw(td.dueDate,TODAY))}일초과`:`D-${dBtw(TODAY,td.dueDate)}`}</span>}
                     </div>
                   </div>
-                  {td.completed&&<button onClick={e=>{e.stopPropagation();archiveTd(td.id);}} title="보관함으로 이동" style={{border:"none",background:"#DCFCE7",borderRadius:6,padding:"4px 6px",cursor:"pointer",fontSize:17,flexShrink:0,color:"#15803D",fontWeight:700}}>📦</button>}
-                  <button onClick={e=>{e.stopPropagation();setShareItem({title:td.title,content:`[할일] ${td.title}\n우선순위: ${p.label}\n카테고리: ${td.category}${td.dueDate?`\n마감: ${td.dueDate}`:""}${td.notes?`\n메모: ${td.notes}`:""}`});}} style={{border:"none",background:"#F1F5F9",borderRadius:6,padding:"4px 6px",cursor:"pointer",fontSize:17,flexShrink:0,color:"#64748B"}}>📤</button>
+                  {td.completed&&<button onClick={e=>{e.stopPropagation();archiveTd(td.id);}} title="보관함으로 이동" style={{border:"none",background:"#ECFDF5",borderRadius:8,padding:"4px 8px",cursor:"pointer",fontSize:18,flexShrink:0,color:"#059669",fontWeight:700}}>보관</button>}
+                  <button onClick={e=>{e.stopPropagation();setShareItem({title:td.title,content:`[할일] ${td.title}\n우선순위: ${p.label}\n카테고리: ${td.category}${td.dueDate?`\n마감: ${td.dueDate}`:""}${td.notes?`\n메모: ${td.notes}`:""}`});}} style={{border:"none",background:"#F1F5F9",borderRadius:8,padding:"4px 8px",cursor:"pointer",fontSize:18,flexShrink:0,color:"#64748B"}}>공유</button>
                 </div>
               </div>);})}</div>}
-          {todos.length>0&&<div style={{marginTop:14,background:"#fff",borderRadius:12,padding:12,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
-              <div style={{fontSize:18,fontWeight:700,color:"#1E293B"}}>📊 통계</div>
+          {todos.length>0&&<div style={{marginTop:16,background:"#fff",borderRadius:12,padding:12,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+              <div style={{fontSize:18,fontWeight:700,color:"#1E293B"}}>통계</div>
               {todos.filter(t=>t.completed).length>0&&<div style={{display:"flex",gap:4}}>
-              <button onClick={()=>archiveTd(todos.filter(t=>t.completed).map(t=>t.id))} style={{fontSize:17,padding:"3px 8px",borderRadius:5,border:"1px solid #BBF7D0",background:"#F0FDF4",color:"#15803D",fontWeight:600,cursor:"pointer"}}>📦 완료보관</button>
-              <button onClick={()=>{if(confirm(`완료 ${todos.filter(t=>t.completed).length}개 삭제?`))persist("bp-todos",todos.filter(t=>!t.completed),setTodos);}} style={{fontSize:17,padding:"3px 8px",borderRadius:5,border:"1px solid #FECACA",background:"#FEF2F2",color:"#DC2626",fontWeight:600,cursor:"pointer"}}>🗑 완료삭제</button></div>}
+              <button onClick={()=>archiveTd(todos.filter(t=>t.completed).map(t=>t.id))} style={{fontSize:18,padding:"4px 8px",borderRadius:8,border:"1px solid #A7F3D0",background:"#ECFDF5",color:"#059669",fontWeight:600,cursor:"pointer"}}>완료보관</button>
+              <button onClick={()=>{if(confirm(`완료 ${todos.filter(t=>t.completed).length}개 삭제?`))persist("bp-todos",todos.filter(t=>!t.completed),setTodos);}} style={{fontSize:18,padding:"4px 8px",borderRadius:8,border:"1px solid #FECACA",background:"#FEF2F2",color:"#DC2626",fontWeight:600,cursor:"pointer"}}>완료삭제</button></div>}
             </div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6}}>
-              {[{l:"전체",v:todos.length,c:"#3B82F6"},{l:"완료율",v:`${todos.length>0?Math.round(todos.filter(t=>t.completed).length/todos.length*100):0}%`,c:"#10B981"},
-                {l:"평균소요",v:(()=>{const cd=todos.filter(t=>t.completed&&t.completedDate);return cd.length?`${Math.round(cd.reduce((s,t)=>s+dBtw(t.createdDate,t.completedDate),0)/cd.length)}일`:"-";})(),c:"#F59E0B"},
-                {l:"초과",v:todos.filter(t=>!t.completed&&t.dueDate&&t.dueDate<TODAY).length,c:"#EF4444"},
-              ].map(s=><div key={s.l} style={{textAlign:"center"}}><div style={{fontSize:27,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:17,color:"#94A3B8"}}>{s.l}</div></div>)}
+            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8}}>
+              {[{l:"전체",v:todos.length,c:"#1D4ED8"},{l:"완료율",v:`${todos.length>0?Math.round(todos.filter(t=>t.completed).length/todos.length*100):0}%`,c:"#059669"},
+                {l:"평균소요",v:(()=>{const cd=todos.filter(t=>t.completed&&t.completedDate);return cd.length?`${Math.round(cd.reduce((s,t)=>s+dBtw(t.createdDate,t.completedDate),0)/cd.length)}일`:"-";})(),c:"#C2410C"},
+                {l:"초과",v:todos.filter(t=>!t.completed&&t.dueDate&&t.dueDate<TODAY).length,c:"#DC2626"},
+              ].map(s=><div key={s.l} style={{textAlign:"center"}}><div style={{fontSize:28,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:18,color:"#64748B"}}>{s.l}</div></div>)}
             </div>
           </div>}
           </>}
@@ -1852,28 +1879,41 @@ function BizPlanner(){
         *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
         html,body{margin:0;background:#F1F5F9;-webkit-text-size-adjust:100%}
         input,select,textarea,button{font-family:'Noto Sans KR',sans-serif}
-        button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
-        ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}
+        button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #1D4ED8;outline-offset:2px}
+        ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:8px}
         /* 터치 기기: 16px 미만 입력창은 iOS 가 화면을 확대한다 */
         @media(pointer:coarse){input,textarea,select{font-size:16px!important}}
 
         /* 기본: 휴대폰 (iPhone 17 Pro Max 는 가로 440pt). 메뉴는 엄지가 닿는 아래쪽에 둔다 */
-        .bp-app{min-height:100vh;min-height:100dvh;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+        .bp-app{min-height:100vh;min-height:100dvh;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+        .bp-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0;font-size:21px;color:#475569}
+        .bp-sum strong{font-weight:700}
+        .bp-kind{font-size:16px;font-weight:600;color:#64748B;flex-shrink:0}
+        @media(min-width:1024px){.bp-two{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}}
+        @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
         .bp-head{padding:calc(8px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
         .bp-main-content{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important}
         .bp-head .bp-main-content{padding-left:0!important;padding-right:0!important}
         .bp-sheet input,.bp-sheet select,.bp-sheet textarea{min-width:0;max-width:100%;box-sizing:border-box}
         .bp-strip{background:#fff;border-bottom:1px solid #E2E8F0;padding:8px 0;font-variant-numeric:tabular-nums}
-        .bp-wk-h{margin:20px 0 10px;font-size:21px;font-weight:700;color:#0F172A}
+        .bp-wk-h{margin:24px 0 10px;font-size:21px;font-weight:700;color:#0F172A}
         .bp-wk-h span{font-weight:400;color:#64748B;margin-left:8px}
         .bp-wk-date:last-child{border-bottom:none}
         .bp-wk-day{background:#fff;border:1px solid #E2E8F0;border-radius:12px;margin-bottom:12px;overflow:hidden}
         .bp-wk-today{border-color:#1D4ED8}
-        .bp-wk-date{display:flex;align-items:baseline;gap:8px;padding:10px 14px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;color:#0F172A}
+        .bp-wk-date{display:flex;align-items:baseline;gap:8px;padding:12px 14px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;color:#0F172A}
         .bp-wk-date b{font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
-        .bp-wk-date span{font-size:20px;font-weight:600}
-        .bp-wk-date em{font-style:normal;font-size:16px;font-weight:700;color:#fff;background:#1D4ED8;border-radius:5px;padding:1px 7px}
+        .bp-wk-date span{font-size:21px;font-weight:600}
+        .bp-wk-date em{font-style:normal;font-size:16px;font-weight:700;color:#fff;background:#1D4ED8;border-radius:8px;padding:1px 7px}
         .bp-wk-date small{margin-left:auto;font-size:18px;color:#64748B}
+        .bp-wk-date{flex-wrap:wrap}
+        .bp-wx,.bp-wk-date .bp-wx span,.bp-wk-sun .bp-wk-date .bp-wx span{font-size:18px;font-weight:400;line-height:1.5;color:#475569}
+        .bp-wx{display:flex;flex-wrap:wrap;gap:2px 14px;flex-basis:100%}
+        .bp-wx strong,.bp-wk-date .bp-wx strong{font-weight:700;color:#0F172A}
+        .bp-wx strong.bad,.bp-wk-date .bp-wx strong.bad{color:#C2410C}
+        .bp-wx .bp-wx-air{display:flex;flex-wrap:wrap;gap:2px 14px;flex-basis:100%}
+        .bp-wx-dark,.bp-wx-dark span{color:#CBD5E1}.bp-wx-dark strong{color:#fff}.bp-wx-dark strong.bad{color:#FDBA74}
+        @media(min-width:1024px){.bp-wx .bp-wx-air{flex-basis:auto}}
         .bp-wk-sun .bp-wk-date b,.bp-wk-sun .bp-wk-date span{color:#DC2626}
         /* 본문 글자는 이전(14px)의 두 배. 글자가 커서 열을 나누지 않고 일정마다 세로로 쌓는다. */
         .bp-wk,.bp-wk tbody{display:block;width:100%}
@@ -1909,9 +1949,9 @@ function BizPlanner(){
         .bp-tab{flex:1;min-width:0;min-height:54px;border:none;background:none;color:#64748B;font-size:13px;font-weight:600;cursor:pointer;position:relative;white-space:nowrap;padding:0}
         .bp-tab[aria-current=page]{color:#1D4ED8}
         .bp-tab[aria-current=page]::before{content:"";position:absolute;top:0;left:24%;right:24%;height:3px;border-radius:0 0 3px 3px;background:#1D4ED8}
-        .bp-badge{position:absolute;top:6px;left:calc(50% + 14px);min-width:18px;padding:0 5px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+        .bp-badge{position:absolute;top:6px;left:calc(50% + 14px);min-width:18px;padding:0 5px;border-radius:8px;background:#DC2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
         .bp-fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:none;background:#1D4ED8;color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,0.28);z-index:90}
-        .bp-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:480px;background:#1E293B;color:#fff;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.5;z-index:300;box-shadow:0 6px 20px rgba(15,23,42,0.3)}
+        .bp-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:480px;background:#1E293B;color:#fff;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.5;z-index:300;box-shadow:0 6px 20px rgba(15,23,42,0.3)}
         @media(max-width:767px){
           /* 입력창은 아래에서 올라오는 시트로 */
           .bp-overlay{align-items:flex-end!important;padding:0!important}
@@ -1932,7 +1972,7 @@ function BizPlanner(){
         /* iPad 가로, MacBook: 달력과 그날 일정을 나란히 */
         @media(min-width:1024px){
           .bp-main-content{max-width:1120px!important}
-          .bp-schedule{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:28px;align-items:start}
+          .bp-schedule{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:24px;align-items:start}
           .bp-schedule .bp-day{margin-top:10px!important}
         }
       `}</style>
@@ -1941,16 +1981,18 @@ function BizPlanner(){
 }
 
 // ─── Styles ───
-const inpS={width:"100%",padding:"9px 12px",borderRadius:8,border:"1.5px solid #E2E8F0",fontSize:21,color:"#1E293B",outline:"none",background:"#F8FAFC",transition:"border-color 0.2s"};
+const inpS={width:"100%",padding:"8px 12px",borderRadius:8,border:"1.5px solid #E2E8F0",fontSize:21,color:"#1E293B",outline:"none",background:"#F8FAFC",transition:"border-color 0.2s"};
 const labS={display:"block",fontSize:18,fontWeight:600,color:"#64748B",marginBottom:2};
-const btnS={padding:"9px 16px",borderRadius:8,border:"none",fontWeight:600,fontSize:20,cursor:"pointer",transition:"all 0.15s"};
-const closeS={border:"none",background:"none",fontSize:27,cursor:"pointer",color:"#64748B",minWidth:44,minHeight:44,margin:"-10px -10px -10px 0"};
-const headBtnS={display:"flex",alignItems:"center",gap:6,minHeight:36,padding:"0 12px",border:"none",borderRadius:18,background:"rgba(255,255,255,0.12)",color:"#E2E8F0",fontSize:13,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap"};
-const navS={border:"none",background:"#F1F5F9",borderRadius:8,width:40,height:40,cursor:"pointer",fontSize:20,color:"#475569",display:"flex",alignItems:"center",justifyContent:"center"};
+// 선택 토글 공용 모양 (일정 보기, 주 범위, 할일 보기, 루틴 기간)
+const segS=on=>({minHeight:44,padding:"0 16px",border:"1px solid "+(on?"#0F172A":"#CBD5E1"),background:on?"#0F172A":"#fff",color:on?"#fff":"#1E293B",borderRadius:8,fontSize:21,fontWeight:600,cursor:"pointer"});
+const btnS={padding:"8px 16px",borderRadius:8,border:"none",fontWeight:600,fontSize:21,cursor:"pointer",transition:"all 0.15s"};
+const closeS={border:"none",background:"none",fontSize:28,cursor:"pointer",color:"#64748B",minWidth:44,minHeight:44,margin:"-12px -12px -12px 0"};
+const headBtnS={display:"flex",alignItems:"center",gap:8,minHeight:36,padding:"0 12px",border:"none",borderRadius:18,background:"rgba(255,255,255,0.12)",color:"#E2E8F0",fontSize:13,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap"};
+const navS={border:"none",background:"#F1F5F9",borderRadius:8,width:40,height:40,cursor:"pointer",fontSize:21,color:"#475569",display:"flex",alignItems:"center",justifyContent:"center"};
 const modalOverlay={position:"fixed",inset:0,background:"rgba(0,0,0,0.45)",backdropFilter:"blur(4px)",display:"flex",justifyContent:"center",alignItems:"center",zIndex:200,padding:12};
-const modalCont={background:"#fff",borderRadius:18,padding:20,width:"100%",maxWidth:440,maxHeight:"88vh",overflow:"auto",boxShadow:"0 20px 60px rgba(0,0,0,0.25)"};
-const attachBtnS={padding:"6px 10px",borderRadius:6,border:"2px dashed #CBD5E1",background:"#fff",color:"#64748B",fontSize:17,fontWeight:600,cursor:"pointer"};
-const searchResultS={display:"flex",alignItems:"center",gap:6,padding:"7px 8px",cursor:"pointer",borderRadius:6,fontSize:18,color:"#1E293B",borderBottom:"1px solid #F8FAFC",transition:"background 0.12s"};
+const modalCont={background:"#fff",borderRadius:18,padding:24,width:"100%",maxWidth:440,maxHeight:"88vh",overflow:"auto",boxShadow:"0 20px 60px rgba(0,0,0,0.25)"};
+const attachBtnS={padding:"8px 12px",borderRadius:8,border:"2px dashed #CBD5E1",background:"#fff",color:"#64748B",fontSize:18,fontWeight:600,cursor:"pointer"};
+const searchResultS={display:"flex",alignItems:"center",gap:8,padding:"8px 8px",cursor:"pointer",borderRadius:8,fontSize:18,color:"#1E293B",borderBottom:"1px solid #F8FAFC",transition:"background 0.12s"};
 
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(React.createElement(BizPlanner));
