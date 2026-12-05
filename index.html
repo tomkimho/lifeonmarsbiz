@@ -1709,6 +1709,18 @@ function BizPlanner(){
           <Calendar currentDate={curDate} selectedDate={selDate} onSelectDate={setSelDate} events={evAll}
             onMonthChange={d=>{const nd=new Date(curDate);nd.setMonth(nd.getMonth()+d);setCurDate(nd);}}
             onToday={()=>{setCurDate(new Date());setSelDate(TODAY);}}/>
+          {/* 노트북 폭에서만: 달력 아래 빈 자리에 오늘 루틴과 진행 중인 할 일 (휴대폰은 각 탭에서 본다) */}
+          <div className="bp-side">
+            <button className="bp-side-h" onClick={()=>setTab("routine")}>오늘 루틴 <strong>{routineDone}/{todayRoutineItems.length}</strong><span>루틴 열기</span></button>
+            <button className="bp-side-h" onClick={()=>setTab("todo")}>진행 중인 할 일 <strong>{activeTd}</strong><span>할일 열기</span></button>
+            {todos.filter(t=>!t.completed).sort((x,y)=>(x.dueDate||"9").localeCompare(y.dueDate||"9")).slice(0,5).map(td=>{const late=td.dueDate&&td.dueDate<TODAY;return(
+              <div key={td.id} className="bp-side-row">
+                <button aria-label={`${td.title} 완료로 표시`} onClick={()=>togTd(td.id)}/>
+                <span onClick={()=>{setEditTd(td);setShowTF(true);}}>{td.title}</span>
+                {td.dueDate&&<small style={{color:late?"#DC2626":"#64748B"}}>{late?"초과 ":""}{mdOf(td.dueDate)}</small>}
+              </div>);})}
+            {activeTd===0&&<p className="bp-side-empty">진행 중인 할 일이 없습니다</p>}
+          </div>
           
           </div><div>
           {/* Day Events */}
@@ -1888,6 +1900,19 @@ function BizPlanner(){
         .bp-app{min-height:100vh;min-height:100dvh;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
         .bp-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0;font-size:21px;color:#475569}
         .bp-sum strong{font-weight:700}
+        .bp-side{display:none}
+        @media(min-width:1024px){
+          .bp-side{display:block;margin-top:16px;background:#fff;border-radius:12px;padding:8px 16px 12px;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+          .bp-side-h{display:flex;align-items:baseline;gap:8px;width:100%;min-height:44px;padding:0;border:none;background:none;font:inherit;font-size:21px;font-weight:700;color:#1E293B;cursor:pointer;text-align:left}
+          .bp-side-h strong{color:#1D4ED8}
+          .bp-side-h span{margin-left:auto;font-size:18px;font-weight:600;color:#1D4ED8}
+          .bp-side-h+.bp-side-h{border-top:1px solid #E2E8F0}
+          .bp-side-row{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid #F1F5F9;font-size:21px;color:#1E293B}
+          .bp-side-row button{width:24px;height:24px;flex-shrink:0;border:2px solid #CBD5E1;border-radius:8px;background:#fff;cursor:pointer}
+          .bp-side-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+          .bp-side-row small{flex-shrink:0;font-size:18px}
+          .bp-side-empty{margin:8px 0 0;font-size:18px;color:#64748B}
+        }
         .bp-kind{font-size:16px;font-weight:600;color:#64748B;flex-shrink:0}
         @media(min-width:1024px){.bp-two{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}}
         @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
