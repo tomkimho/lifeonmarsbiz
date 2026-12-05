@@ -39,7 +39,7 @@ delete process.env.DOORAY_CALENDAR_ID; delete process.env.DOORAY_MEMBER_ID;
 const handler = require("../api/dooray.js");
 
 async function call({ method = "GET", query = {}, body, token = idToken() } = {}) {
-  const res = { code: 0, data: null, setHeader() {}, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; } };
+  const res = { code: 0, data: null, setHeader() {}, status(c) { this.code = c; return this; }, json(d) { this.data = d; return this; }, send(d) { this.data = d; return this; } };
   await handler({ method, query, body, headers: token ? { authorization: "Bearer " + token } : {} }, res);
   return res;
 }
@@ -92,4 +92,17 @@ test("잘못된 입력과 두레이 토큰 오류를 구분해 알려 준다", a
   const r = await call({ query: { action: "list", from: "2026-12-01", to: "2026-12-31" } });
   doorayStatus = 200;
   assert.deepEqual([r.code, r.data.ok, r.data.code], [502, false, "dooray_auth"]);
+});
+
+test("아이폰 달력 구독: 키가 맞아야 열리고, 시간 일정에만 알림 4개가 들어간다", async () => {
+  assert.equal((await call({ query: { action: "ics", key: "wrong" }, token: "" })).code, 401);
+  const k = await call({ query: { action: "icsKey" } });
+  assert.match(k.data.key, /^[0-9a-f]{64}$/);
+  const r = await call({ query: { action: "ics", key: k.data.key }, token: "" }); // 로그인 없이 키만으로
+  assert.equal(r.code, 200);
+  const blocks = r.data.split("BEGIN:VEVENT").slice(1);
+  const meet = blocks.find((b) => b.includes("SUMMARY:회의")), trip = blocks.find((b) => b.includes("SUMMARY:출장"));
+  assert.ok(meet.includes("DTSTART:20261207T013000Z") && meet.includes("DTEND:20261207T023000Z") && meet.includes("LOCATION:4층")); // 10:30 KST
+  assert.deepEqual(meet.match(/TRIGGER:.+/g).map((x) => x.trim()), ["TRIGGER:-PT1H", "TRIGGER:-PT30M", "TRIGGER:-PT10M", "TRIGGER:PT0S"]);
+  assert.ok(trip.includes("DTSTART;VALUE=DATE:20261208") && trip.includes("DTEND;VALUE=DATE:20261211") && !trip.includes("VALARM"));
 });

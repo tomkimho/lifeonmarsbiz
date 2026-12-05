@@ -9,8 +9,10 @@
 //   DOORAY_MEMBER_ID       선택. 새 일정의 참석자로 넣을 내 organizationMemberId
 //   DOORAY_BASE            선택. 기본 https://api.dooray.com (공공: api.gov-dooray.com)
 //
-// 호출: /api/dooray?action=list|detail|create|update|delete
+// 호출: /api/dooray?action=list|detail|create|update|delete|icsKey
 //   모든 요청은 Firebase 로그인 ID 토큰이 필요하다 (Authorization: Bearer <idToken>).
+//   예외: action=ics&key=<icsKey> 는 아이폰 달력 구독용이다. 달력 앱은 로그인을 못 하므로
+//   주소에 든 비밀 키로만 확인한다. 키는 DOORAY_API_KEY 에서 파생되어, 두레이 토큰을 바꾸면 주소도 무효가 된다.
 const crypto = require("node:crypto");
 
 const FIREBASE_PROJECT = "bizplanner-2592b"; // index.html 의 FIREBASE_CONFIG.projectId 와 같아야 한다
@@ -228,6 +230,48 @@ async function defaultCalendarId() {
   return pick.id;
 }
 
+// ── 아이폰 달력 구독(ICS) ──
+const icsKey = () => crypto.createHmac("sha256", process.env.DOORAY_API_KEY).update("ics-v1").digest("hex");
+function icsKeyOk(k) {
+  const a = Buffer.from(String(k || "")), b = Buffer.from(icsKey());
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const ALARMS = ["-PT1H", "-PT30M", "-PT10M", "PT0S"]; // 1시간 전, 30분 전, 10분 전, 정각
+const icsText = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/([;,])/g, "\\$1").replace(/\r?\n/g, "\\n");
+const icsDay = (d) => d.replace(/-/g, "");
+// 한국 시간(서머타임 없음) → UTC 표기
+const icsUtc = (date, time) => new Date(`${date}T${time}:00+09:00`).toISOString().replace(/[-:]|\.\d{3}/g, "");
+
+// 앱 일정 목록 → iCalendar 문서. 여러 캘린더에 겹쳐 든 같은 회의는 하나로 합친다(알림이 두 번 울리지 않게).
+function toIcs(events, now = new Date()) {
+  const seen = new Map();
+  for (const e of events) {
+    const k = [e.date, e.endDate, e.allDay ? "" : e.time, e.endTime, e.title.trim()].join("|"), p = seen.get(k);
+    if (!p) seen.set(k, { ...e, cals: e.calendarName ? [e.calendarName] : [] });
+    else if (e.calendarName && !p.cals.includes(e.calendarName)) p.cals.push(e.calendarName);
+  }
+  const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, "");
+  // ponytail: 75바이트 줄 접기 생략(아이폰 달력은 긴 줄을 읽는다). 다른 달력 앱에서 깨지면 접기를 넣는다.
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//lifeonmarsbiz//dooray//KO", "CALSCALE:GREGORIAN", "X-WR-CALNAME:두레이", "X-WR-TIMEZONE:Asia/Seoul", "REFRESH-INTERVAL;VALUE=DURATION:PT15M", "X-PUBLISHED-TTL:PT15M"];
+  for (const e of seen.values()) {
+    const end = e.endDate || e.date;
+    L.push("BEGIN:VEVENT", `UID:${e.doorayId}-${icsDay(e.date)}${e.time.replace(":", "")}@lifeonmarsbiz`, "DTSTAMP:" + stamp, "SUMMARY:" + icsText(e.title));
+    if (e.allDay) L.push("DTSTART;VALUE=DATE:" + icsDay(e.date), "DTEND;VALUE=DATE:" + icsDay(addDays(end, 1)));
+    else {
+      L.push("DTSTART:" + icsUtc(e.date, e.time));
+      if (e.endTime) L.push("DTEND:" + (e.endTime === "24:00" ? icsUtc(addDays(end, 1), "00:00") : icsUtc(end, e.endTime)));
+    }
+    if (e.location) L.push("LOCATION:" + icsText(e.location));
+    const desc = [e.cals.join(" · "), e.meetUrl].filter(Boolean).join("\n");
+    if (desc) L.push("DESCRIPTION:" + icsText(desc));
+    // 종일 일정은 기준 시각이 없어 알림을 넣지 않는다
+    if (!e.allDay) for (const t of ALARMS) L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(e.title), "TRIGGER:" + t, "END:VALARM");
+    L.push("END:VEVENT");
+  }
+  L.push("END:VCALENDAR");
+  return L.join("\r\n") + "\r\n";
+}
+
 const needId = (v, what) => {
   if (!ID_RE.test(String(v || ""))) throw new Fail(400, "input", what + " 값이 올바르지 않습니다");
   return String(v);
@@ -243,6 +287,8 @@ async function route(req) {
     if (addDays(from, 366) < to) throw new Fail(400, "input", "조회 기간은 1년 이내여야 합니다");
     return listAll(from, to);
   }
+
+  if (action === "icsKey" && req.method === "GET") return { key: icsKey() };
 
   if (action === "detail" && req.method === "GET") {
     const cid = needId(req.query.calendarId, "calendarId"), eid = needId(req.query.doorayId, "doorayId");
@@ -284,6 +330,13 @@ async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   try {
     if (!process.env.DOORAY_API_KEY) throw new Fail(503, "config", "서버 설정이 필요합니다: Vercel 환경변수 DOORAY_API_KEY가 없습니다");
+    if (req.query && req.query.action === "ics" && req.method === "GET") {
+      if (!icsKeyOk(req.query.key)) throw new Fail(401, "login", "구독 주소가 올바르지 않습니다");
+      const today = kst(new Date().toISOString()).date;
+      const { events } = await listAll(addDays(today, -7), addDays(today, 60)); // 지난 1주 ~ 앞으로 60일
+      res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+      return res.status(200).send(toIcs(events));
+    }
     await requireUser(req);
     const out = await route(req);
     return res.status(200).json({ ok: true, ...out });
@@ -295,4 +348,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._internal = { mapEvent, toDoorayBody, verifyIdToken, addDays, stripHtml };
+module.exports._internal = { toIcs, mapEvent, toDoorayBody, verifyIdToken, addDays, stripHtml };

@@ -361,6 +361,7 @@ function SettingsModal({onClose,events,todos,routines,savedItems,routineItems,to
   const fileRef=useRef(null);
   const[driveMode,setDriveMode]=useState(null); // null, "list", "backing", "restoring"
   const[driveMsg,setDriveMsg]=useState("");
+  const[icsMsg,setIcsMsg]=useState("");
   const[driveFiles,setDriveFiles]=useState([]);
   const[autoBackup,setAutoBackup]=useState(()=>{try{return localStorage.getItem('bp-auto-backup')==='true';}catch{return false;}});
 
@@ -510,6 +511,9 @@ function SettingsModal({onClose,events,todos,routines,savedItems,routineItems,to
             {dooray.st==="synced"?`연결됨 · 캘린더 ${dooray.calendars.length}개 · ${ago(dooray.at)} 동기화`:dooray.st==="syncing"?"동기화 중":dooray.st==="login"?"로그인하면 두레이 일정을 불러옵니다":dooray.st==="error"?dooray.error:"아직 동기화하지 않았습니다"}
           </div>
           <button onClick={onDooraySync} disabled={dooray.st==="syncing"||dooray.st==="login"} style={{...btnS,background:"#3E6FE0",color:"#fff",width:"100%",minHeight:44,marginTop:8,opacity:dooray.st==="syncing"||dooray.st==="login"?0.5:1}}>지금 동기화</button>
+          {/* 아이폰 달력 구독: 비밀 키가 든 주소를 로그인 상태에서만 받아 달력 앱으로 넘긴다 */}
+          <button onClick={async()=>{setIcsMsg("");const r=await doorayCall("icsKey");if(!r.ok)return setIcsMsg(r.error);location.href=`webcal://${location.host}${DOORAY_API}?action=ics&key=${r.key}`;}} disabled={dooray.st==="login"} style={{...btnS,background:"#fff",color:"#1E293B",border:"1px solid #CBD5E1",width:"100%",minHeight:44,marginTop:8,opacity:dooray.st==="login"?0.5:1}}>아이폰 달력에 추가</button>
+          <div style={{fontSize:17,lineHeight:1.5,color:icsMsg?"#DC2626":"#64748B",marginTop:6}}>{icsMsg||"아이폰에서 누르면 달력 구독 창이 열립니다. 일정마다 1시간 전, 30분 전, 10분 전, 정각에 알림이 울립니다."}</div>
         </div>
         {/* Data Stats */}
         <div style={{background:"#F8FAFC",borderRadius:10,padding:12}}>
