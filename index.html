@@ -255,16 +255,10 @@ function CountdownAlarm({events}){
   if(!up.length)return null;
   const fmtCD=ms=>{if(ms<=0)return"지금!";const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return h>0?`${h}시간 ${m}분`:m>0?`${m}분 ${s}초`:`${s}초`;};
   return(
-    <div style={{background:"#0F172A",borderRadius:12,padding:"12px 16px",marginBottom:16}}>
-      <div style={{fontSize:18,fontWeight:700,color:"#64748B",marginBottom:8,letterSpacing:1.5}}>⏰ COUNTDOWN</div>
-      <div style={{display:"flex",flexDirection:"column",gap:8}}>
-        {up.map(e=><div key={e.id} style={{display:"flex",alignItems:"center",gap:8,background:"rgba(255,255,255,0.06)",borderRadius:12,padding:"8px 12px"}}>
-          
-          <div style={{flex:1,minWidth:0}}><div style={{fontSize:18,fontWeight:600,color:"#F1F5F9",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</div><div style={{fontSize:18,color:"#64748B"}}>{e.date} {e.time}</div></div>
-          <div style={{background:e.diff<=0?"#DC2626":e.diff<6e5?"#C2410C":"#1D4ED8",color:"#fff",padding:"4px 8px",borderRadius:20,fontSize:18,fontWeight:700,minWidth:50,textAlign:"center",flexShrink:0}}>{fmtCD(e.diff)}</div>
-        </div>)}
-      </div>
-    </div>
+    <section className="sb-next" aria-label="알림 예정">
+      <h3><i aria-hidden="true" className="bp-ico">🔔</i>알림 예정</h3>
+      <ol>{up.map(e=><li key={e.id}><b style={e.diff<6e5?{color:"var(--acc)"}:undefined}>{fmtCD(e.diff)}</b><span>{e.title}</span><small>{e.date===TODAY?"오늘":mdOf(e.date)} {e.time} · {e.alarm?`${e.alarm}분 전 알림`:"정각 알림"}</small></li>)}</ol>
+    </section>
   );
 }
 
@@ -275,8 +269,8 @@ function Dashboard({events,todos}){
   const overdueTodos=todos.filter(t=>!t.completed&&t.dueDate&&t.dueDate<TODAY).length;
   const weekEvents=events.filter(e=>{const d=dBtw(TODAY,e.date);return d>=0&&d<=7;}).length;
   // ponytail: 색 타일 4개 대신 한 줄. 초과와 긴급만 색으로 알린다.
-  const n=(l,x,c)=><span>{l} <strong style={{color:x>0&&c?c:"#0F172A"}}>{x}</strong></span>;
-  return <p className="bp-sum">{n("오늘",todayEvs)}{n("이번 주",weekEvents)}{n("긴급",urgentTodos,"#DC2626")}{n("초과",overdueTodos,"#C2410C")}</p>;
+  const n=(l,x,c)=><span>{l} <strong style={x>0&&c?{color:c}:undefined}>{x}</strong></span>;
+  return <p className="bp-sum">{n("오늘",todayEvs)}{n("이번 주",weekEvents)}{n("긴급",urgentTodos,"#B5361F")}{n("초과",overdueTodos,"#8A4B00")}</p>;
 }
 function ShareModal({item,onClose}){
   const[copiedContent,setCopiedContent]=useState(false);
@@ -308,6 +302,7 @@ function ShareModal({item,onClose}){
 // 날씨: Open-Meteo (키 없음, 10분마다). 주가: /api/stock (네이버 금융 시세, 화면이 보일 때 1분마다).
 const CITIES={"서울":[37.5665,126.978],"인천":[37.4563,126.7052],"수원":[37.2636,127.0286],"성남":[37.42,127.1267],"춘천":[37.8813,127.7298],"강릉":[37.7519,128.8761],"청주":[36.6424,127.489],"대전":[36.3504,127.3845],"세종":[36.48,127.289],"전주":[35.8242,127.148],"광주":[35.1595,126.8526],"대구":[35.8714,128.6014],"포항":[36.019,129.3435],"울산":[35.5384,129.3114],"부산":[35.1796,129.0756],"창원":[35.228,128.6811],"제주":[33.4996,126.5312]};
 // WMO weather code → 한국어
+const SKY_I={"맑음":"☀️","대체로 맑음":"🌤️","구름 조금":"⛅","흐림":"☁️","안개":"🌫️","이슬비":"🌦️","비":"🌧️","눈":"❄️","소나기":"🌦️","소낙눈":"🌨️","뇌우":"⛈️"};
 const skyText=c=>c===0?"맑음":c===1?"대체로 맑음":c===2?"구름 조금":c===3?"흐림":c<=48?"안개":c<=57?"이슬비":c<=67?"비":c<=77?"눈":c<=82?"소나기":c<=86?"소낙눈":"뇌우";
 // 날짜별 예보 {"2026-12-07":{sky,hi,lo,pop,pm10,pm25,o3}}.
 // 날씨는 오늘부터 16일, 대기질(미세먼지, 오존)은 5일 정도만 온다. 대기질은 에어코리아 측정값이 아니라 Open-Meteo(CAMS) 모델 예보다.
@@ -343,7 +338,7 @@ function Wx({w,dark}){
   if(!w)return null;
   const g=(l,v)=>v>=0&&<span key={l}>{l} <strong className={v>=2?"bad":""}>{GRADES[v]}</strong></span>;
   return <span className={"bp-wx"+(dark?" bp-wx-dark":"")}>
-    <span>{w.sky}</span><span>최고 <strong>{w.hi}°</strong></span><span>최저 <strong>{w.lo}°</strong></span>{w.pop!=null&&<span>강수 <strong>{w.pop}%</strong></span>}
+    <span><i aria-hidden="true" className="bp-ico">{SKY_I[w.sky]}</i>{w.sky}</span><span>최고 <strong>{w.hi}°</strong></span><span>최저 <strong>{w.lo}°</strong></span>{w.pop!=null&&<span>{w.pop>=60&&<i aria-hidden="true" className="bp-ico">☔</i>}강수 <strong>{w.pop}%</strong></span>}
     {w.pm10!=null&&<span className="bp-wx-air">{g("미세먼지",w.pm10)}{g("초미세",w.pm25)}{g("오존",w.o3)}<span>(예보)</span></span>}
   </span>;
 }
@@ -617,16 +612,15 @@ function WeekTable({events,onOpen,onAddTodo,added,wx}){
     <div style={{marginTop:12}}>
       <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
         <div role="group" aria-label="범위" style={{display:"flex",gap:4}}>
-          {[1,2,3,4].map(n=><button key={n} aria-pressed={weeks===n} style={segS(weeks===n)} onClick={()=>{setWeeks(n);sv("bp-week-span",n);}}>{n}주</button>)}
+          {[1,2,3,4].map(n=><button key={n} aria-pressed={weeks===n} className="sb-seg" onClick={()=>{setWeeks(n);sv("bp-week-span",n);}}>{n}주</button>)}
         </div>
-        <span style={{marginLeft:"auto",fontSize:21,color:"#64748B"}}>오늘부터 {mdOf(addD(start,weeks*7-1))}까지</span>
+        <span style={{marginLeft:"auto",fontSize:21,color:"var(--sub)"}}>오늘부터 {mdOf(addD(start,weeks*7-1))}까지</span>
       </div>
       {cals.length>1&&<div role="group" aria-label="캘린더" style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
-        {cals.map(c=>{const on=!hidden.includes(c);return <button key={c} aria-pressed={on} onClick={()=>{const n=on?[...hidden,c]:hidden.filter(x=>x!==c);setHidden(n);sv("bp-week-hidden",n);}}
-          style={{minHeight:36,padding:"0 12px",borderRadius:18,border:"1px solid "+(on?"#1D4ED8":"#CBD5E1"),background:on?"#EFF6FF":"#fff",color:on?"#1D4ED8":"#94A3B8",fontSize:21,fontWeight:600,cursor:"pointer",textDecoration:on?"none":"line-through"}}>{c}</button>;})}
+        {cals.map(c=>{const on=!hidden.includes(c);return <button key={c} aria-pressed={on} onClick={()=>{const n=on?[...hidden,c]:hidden.filter(x=>x!==c);setHidden(n);sv("bp-week-hidden",n);}} className="sb-chip">{c}</button>;})}
       </div>}
-      {err&&<p role="status" style={{margin:"8px 0 0",fontSize:21,color:"#C2410C"}}>참석자와 목적 없이 표시합니다: {err}</p>}
-      {events.length===0&&<p style={{margin:"12px 0 0",fontSize:21,color:"#64748B"}}>두레이 일정이 없습니다. 로그인하면 두레이 캘린더를 불러옵니다.</p>}
+      {err&&<p role="status" style={{margin:"8px 0 0",fontSize:21,color:"var(--warn)"}}>참석자와 목적 없이 표시합니다: {err}</p>}
+      {events.length===0&&<p style={{margin:"12px 0 0",fontSize:21,color:"var(--sub)"}}>두레이 일정이 없습니다. 로그인하면 두레이 캘린더를 불러옵니다.</p>}
       {groups.map(g=>{
         return <section key={g.start}>
           <h3 className="bp-wk-h">{+g.start.slice(5,7)}월 {+g.start.slice(8,10)}일 ~ {+g.end.slice(5,7)}월 {+g.end.slice(8,10)}일<span>{g.count}건</span></h3>
@@ -651,8 +645,8 @@ function WeekTable({events,onOpen,onAddTodo,added,wx}){
                       {d&&d.organizer&&<p><b>주최</b> {d.organizer}</p>}
                       {d&&d.attendees&&<p><b>참석자</b> {d.attendees}</p>}
                       {d&&d.memo&&<p style={{whiteSpace:"pre-wrap"}}><b>목적</b> {d.memo}</p>}
-                      {d&&!d.organizer&&!d.attendees&&!d.memo&&<p style={{color:"#64748B"}}>{d.fail?"상세 내용을 불러오지 못했습니다.":"참석자와 본문이 입력되지 않은 일정입니다."}</p>}
-                      <button style={segS(false)} onClick={()=>onOpen(e)}>일정 열기</button>
+                      {d&&!d.organizer&&!d.attendees&&!d.memo&&<p style={{color:"var(--sub)"}}>{d.fail?"상세 내용을 불러오지 못했습니다.":"참석자와 본문이 입력되지 않은 일정입니다."}</p>}
+                      <button className="sb-seg" onClick={()=>onOpen(e)}>일정 열기</button>
                     </td></tr>}
                   </React.Fragment>;})}
               </tbody></table>}
@@ -685,74 +679,52 @@ function Calendar({currentDate,selectedDate,onSelectDate,events,onMonthChange,on
   });
   const cells=[];for(let i=0;i<fd;i++)cells.push(null);for(let d=1;d<=dim;d++)cells.push(d);
   return(
-    <div style={{background:"#fff",borderRadius:12,padding:"16px 12px",boxShadow:"0 1px 4px rgba(0,0,0,0.05)"}}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-        <button onClick={()=>onMonthChange(-1)} aria-label="이전 달" style={navS}>◂</button>
-        <div style={{display:"flex",alignItems:"center",gap:8}}>
-          <span style={{fontWeight:800,fontSize:24,color:"#1E293B"}}>{yr}년 {MONTHS_KR[mo]}</span>
-          <button onClick={onToday} style={{fontSize:21,minHeight:36,padding:"0 12px",borderRadius:8,border:"1px solid #E2E8F0",background:"#F8FAFC",color:"#1D4ED8",fontWeight:700,cursor:"pointer"}}>오늘</button>
-        </div>
-        <button onClick={()=>onMonthChange(1)} aria-label="다음 달" style={navS}>▸</button>
+    <section className="sb-month" aria-label="달력">
+      <div className="sb-mnav">
+        <button onClick={()=>onMonthChange(-1)} aria-label="이전 달">◂</button>
+        <div><strong>{yr}년 {MONTHS_KR[mo]}</strong><button className="sb-seg" onClick={onToday}>오늘</button></div>
+        <button onClick={()=>onMonthChange(1)} aria-label="다음 달">▸</button>
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:1,textAlign:"center"}}>
-        {DAYS_KR.map((d,i)=><div key={d} style={{fontSize:18,fontWeight:700,color:i===0?"#DC2626":i===6?"#1D4ED8":"#94A3B8",padding:"2px 0"}}>{d}</div>)}
+      <div className="sb-grid">
+        {DAYS_KR.map((d,i)=><div key={d} className={"sb-wd"+(i===0?" sun":i===6?" sat":"")}>{d}</div>)}
         {cells.map((day,i)=>{
           if(!day)return<div key={`e-${i}`}/>;
-          const ds=fmt(new Date(yr,mo,day)),isT=ds===TODAY,isS=ds===selectedDate,de=evDates[ds]||[],ci=i%7;
-          const hasDooray=de.some(e=>e.source==="dooray");
-          return(<button key={i} onClick={()=>onSelectDate(ds)}
-            style={{position:"relative",border:"none",borderRadius:8,minHeight:44,padding:"4px 2px 12px",cursor:"pointer",background:isS?"#1E293B":isT?"#EFF6FF":"transparent",
-              color:isS?"#fff":ci===0?"#DC2626":ci===6?"#1D4ED8":"#1E293B",fontWeight:isT||isS?700:400,fontSize:24,transition:"all 0.12s"}} aria-label={`${mo+1}월 ${day}일${de.length?`, 일정 ${de.length}건`:""}`} aria-pressed={isS}>
-            {day}
-            {de.length>0&&<div style={{display:"flex",justifyContent:"center",gap:2,position:"absolute",bottom:5,left:0,right:0}}>
-              {de.slice(0,3).map((ev,j)=><div key={j} style={{width:4,height:4,borderRadius:"50%",background:isS?"#fff":ev.source==="dooray"?"#1D4ED8":PRI[ev.priority]?.dot||"#94A3B8"}}/>)}</div>}
-          </button>);
+          const ds=fmt(new Date(yr,mo,day)),de=evDates[ds]||[],ci=i%7;
+          return(<button key={i} onClick={()=>onSelectDate(ds)} className={"sb-cell"+(ci===0?" sun":ci===6?" sat":"")+(ds===TODAY?" today":"")}
+            aria-label={`${mo+1}월 ${day}일${de.length?`, 일정 ${de.length}건`:""}`} aria-pressed={ds===selectedDate}>{day}{de.length>0&&<span>{de.length}</span>}</button>);
         })}
       </div>
-    </div>
+    </section>
   );
 }
 
 // ─── Event Card (mobile optimized) ───
 function EventCard({ev,onEdit,onShare,isPast,isChecked,onToggleCheck}){
-  const p=PRI[ev.priority]||PRI.medium;
   const isDooray=ev.source==="dooray";
   const isMultiDay=ev.endDate&&ev.endDate!==ev.date;
-  const isOngoing=ev.date<=TODAY&&(ev.endDate||ev.date)>=TODAY&&!isPast;
-  const grayOut=isPast&&!isChecked;
+  // 시작 시각이 지난 일정만 진행중 (전에는 오늘의 시작 전 일정에도 붙었다)
+  const isOngoing=ev.date<=TODAY&&(ev.endDate||ev.date)>=TODAY&&!isPast&&(ev.date<TODAY||ev.allDay||!ev.time||ev.time<=new Date().toTimeString().slice(0,5));
+  const meta=[isMultiDay&&`${mdOf(ev.date)} ~ ${mdOf(ev.endDate)}`,ev.calendarName].filter(Boolean).join(" · ");
   return(
-    <div style={{background:isChecked?"#F1F5F9":grayOut?"#F8FAFC":"#fff",borderRadius:12,padding:"12px 12px",borderLeft:`4px solid ${isChecked?"#CBD5E1":grayOut?"#CBD5E1":isDooray?"#1D4ED8":p.dot}`,boxShadow:"0 1px 3px rgba(0,0,0,0.04)",cursor:"pointer",opacity:isChecked?0.5:grayOut?0.65:1,transition:"all 0.2s"}}>
-      <div style={{display:"flex",alignItems:"flex-start",gap:8}}>
-        {/* Checkbox */}
-        <button onClick={e=>{e.stopPropagation();onToggleCheck&&onToggleCheck(ev.id);}} style={{width:20,height:20,borderRadius:8,border:`2px solid ${isChecked?"#059669":"#CBD5E1"}`,background:isChecked?"#059669":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:18,flexShrink:0,marginTop:2}}>
-          {isChecked&&"✓"}
-        </button>
-        
-        <div style={{flex:1,minWidth:0}} onClick={()=>onEdit(ev)}>
-          <div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}>
-            <span style={{fontWeight:600,fontSize:21,color:grayOut||isChecked?"#94A3B8":"#1E293B",wordBreak:"keep-all",lineHeight:1.4,textDecoration:isChecked?"line-through":"none"}}>{ev.title}</span>
-            {isPast&&!isChecked&&<span style={{fontSize:18,background:"#F1F5F9",color:"#64748B",borderRadius:8,padding:"1px 4px",fontWeight:700,flexShrink:0}}>완료</span>}
-            {isOngoing&&<span style={{fontSize:18,background:"#ECFDF5",color:"#059669",borderRadius:8,padding:"1px 4px",fontWeight:700,flexShrink:0}}>진행중</span>}
-            {isDooray&&<span style={{fontSize:18,background:"#EFF6FF",color:"#1D4ED8",borderRadius:8,padding:"1px 4px",fontWeight:700,flexShrink:0}}>두레이</span>}
-          </div>
-          <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4,flexWrap:"wrap"}}>
-            {ev.allDay&&<span style={{fontSize:18,color:"#64748B",fontWeight:500}}>종일</span>}
-            {ev.time&&<span style={{fontSize:18,color:"#64748B",fontWeight:500}}>{ev.time}{ev.endTime?`-${ev.endTime}`:""}</span>}
-            {ev.status==="declined"&&<span style={{fontSize:18,color:"#DC2626",fontWeight:600}}>불참</span>}
-            {isMultiDay&&<span style={{fontSize:18,color:grayOut?"#94A3B8":"#1D4ED8",fontWeight:500}}>{ev.date} ~ {ev.endDate}</span>}
-            {ev.calendarName&&<span style={{fontSize:18,color:"#64748B"}}>· {ev.calendarName}</span>}
-          </div>
-          {ev.attendees&&<div style={{fontSize:18,color:grayOut?"#94A3B8":"#1D4ED8",marginTop:2,fontWeight:500}}>참석 {ev.attendees}</div>}
-          {ev.company&&<div style={{fontSize:18,color:grayOut?"#94A3B8":"#64748B",marginTop:1}}>회사 {ev.company}</div>}
-          {ev.location&&<div style={{fontSize:18,color:grayOut?"#94A3B8":"#64748B",marginTop:1}}>장소 {ev.location}</div>}
-        </div>
-        <div style={{display:"flex",alignItems:"center",flexShrink:0}}>
-          {ev.alarm>=0&&<span style={{fontSize:18,background:"#EFF6FF",color:"#1D4ED8",borderRadius:8,padding:"0px 4px",fontWeight:600}}>⏰</span>}
-          {isDooray&&<button onClick={e=>{e.stopPropagation();if(ev.doorayId)window.open(DOORAY_WEB+ev.doorayId,"_blank","noopener");}} aria-label="두레이에서 열기" style={{border:"none",background:"none",cursor:"pointer",fontSize:24,minWidth:40,minHeight:40,padding:0,color:"#64748B"}}>↗</button>}
-          <button onClick={e=>{e.stopPropagation();onShare(ev);}} aria-label="공유" style={{border:"none",background:"none",cursor:"pointer",fontSize:18,fontWeight:600,minWidth:44,minHeight:40,padding:"0 4px",color:"#475569"}}>공유</button>
-        </div>
+    <li className={"sb-ev"+(isPast?" past":"")+(isChecked?" ck":"")+(isOngoing?" on":"")+(!isDooray&&ev.priority==="high"?" hi":"")}>
+      <div className="sb-time">{ev.allDay?<b>종일</b>:ev.time?<><b>{ev.time}</b>{ev.endTime&&<span>{ev.endTime}</span>}</>:null}</div>
+      <p className="sb-act">
+        {isDooray&&<button aria-label={`${ev.title} 두레이에서 열기`} onClick={()=>{if(ev.doorayId)window.open(DOORAY_WEB+ev.doorayId,"_blank","noopener");}}>두레이 ↗</button>}
+        <button aria-label={`${ev.title} 공유`} onClick={()=>onShare(ev)}>공유</button>
+      </p>
+      <div className="sb-body" onClick={()=>onEdit(ev)}>
+        <button className="sb-title">{ev.title}</button>
+        <p className="sb-tags">
+          {isPast&&!isChecked&&<span>완료</span>}{isOngoing&&<span className="a">진행중</span>}{isDooray&&<span className="a">두레이</span>}
+          {ev.status==="declined"&&<span className="a">불참</span>}{ev.alarm!=null&&ev.alarm>=0&&<span><i aria-hidden="true" className="bp-ico">🔔</i>{ev.alarm?`${ev.alarm}분 전`:"정각"}</span>}
+        </p>
+        {meta&&<p className="sb-meta">{meta}</p>}
+        {ev.attendees&&<p className="sb-meta"><i aria-hidden="true" className="bp-ico">👥</i><span className="sb-sr">참석 </span>{ev.attendees}</p>}
+        {ev.company&&<p className="sb-meta">회사 {ev.company}</p>}
+        {ev.location&&<p className="sb-meta"><i aria-hidden="true" className="bp-ico">📍</i><span className="sb-sr">장소 </span>{ev.location}</p>}
       </div>
-    </div>
+      <button className="sb-ck" aria-pressed={!!isChecked} aria-label={`${ev.title} 체크`} onClick={()=>onToggleCheck&&onToggleCheck(ev.id)}/>
+    </li>
   );
 }
 
@@ -1200,6 +1172,7 @@ function BizPlanner(){
   useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(""),6000);return()=>clearTimeout(t);},[toast]);
   const[checkedEvs,setCheckedEvs]=useState(()=>{try{return JSON.parse(localStorage.getItem("bp-checked-evs")||"[]");}catch{return[];}});
   const[showChecked,setShowChecked]=useState(false);
+  const[showSearch,setShowSearch]=useState(false); // 일정 탭: 검색창은 버튼으로 접어 둔다
   const[routines,setRoutines]=useState(()=>ld("bp-routines",{}));
   const[savedItems,setSavedItems]=useState(()=>ld("bp-saved",[]));
   const[todoArchive,setTodoArchive]=useState(()=>ld("bp-todo-archive",[]));
@@ -1626,6 +1599,10 @@ function BizPlanner(){
     });
   const upcoming=dedup(evAll.filter(e=>e.date>TODAY)).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"")).slice(0,8);
   const selDO=pD(selDate);const dateLbl=`${selDO.getMonth()+1}월 ${selDO.getDate()}일 (${DAYS_KR[selDO.getDay()]})`;
+  // ponytail: "지금" 선은 화면이 다시 그려질 때만 움직인다. 분 단위로 정확해야 하면 1분 타이머를 단다.
+  const nowHM=new Date().toTimeString().slice(0,5);
+  const nowAt=selDate===TODAY?dayEvsVisible.findIndex(e=>!e.allDay&&e.time&&e.time>nowHM):-1;
+  const pastN=dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length;
   const activeTd=todos.filter(t=>!t.completed).length;
 
   const gResults=search&&globalSearch?{
@@ -1647,8 +1624,29 @@ function BizPlanner(){
   if(loading)return(<div style={{display:"flex",justifyContent:"center",alignItems:"center",height:"100vh",background:"#F8FAFC"}}>
     <div style={{textAlign:"center"}}><div style={{color:"#64748B",fontSize:21}}>{cloudSt==="syncing"?"클라우드 동기화 중...":"로딩 중..."}</div></div></div>);
 
+  const searchBox=<>
+        {(tab==="schedule"?(showSearch||search):(tab==="todo"||search))&&<div style={{margin:"12px 0",position:"relative"}}>
+          <input value={search} onChange={e=>{setSearch(e.target.value);if(e.target.value)setGlobalSearch(true);else setGlobalSearch(false);}}
+            placeholder="일정, 할 일 검색" aria-label="전체 검색" autoFocus={tab==="schedule"} style={tab==="schedule"?{...inpS,height:48,background:"#FBFAF5",border:"1px solid #15140F",borderRadius:0,color:"#15140F",paddingRight:40}:{...inpS,background:"#fff",borderRadius:12,paddingRight:40,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}/>
+          {search&&<button onClick={()=>{setSearch("");setGlobalSearch(false);}} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",border:"none",background:"none",color:"#64748B",cursor:"pointer",fontSize:24}}>✕</button>}
+        </div>}
+
+        {/* Global Search Results */}
+        {gResults&&(gResults.events.length+gResults.todos.length+gResults.archivedTodos.length)>0&&(
+          <div style={{background:"#fff",borderRadius:12,marginTop:8,padding:12,boxShadow:"0 2px 8px rgba(0,0,0,0.06)",maxHeight:260,overflow:"auto"}}>
+            <div style={{fontSize:18,fontWeight:700,color:"#64748B",marginBottom:8}}>검색 결과 ({gResults.events.length+gResults.todos.length+gResults.archivedTodos.length}건)</div>
+            {gResults.events.map(e=><div key={e.id} onClick={()=>{setEditEv(e);setShowEF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
+              <span className="bp-kind">일정</span><span style={{flex:1,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</span><span style={{fontSize:18,color:"#64748B",flexShrink:0}}>{e.date}</span></div>)}
+            {gResults.todos.map(t=><div key={t.id} onClick={()=>{setEditTd(t);setShowTF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
+              <span className="bp-kind">할일</span><span style={{flex:1,fontWeight:600}}>{t.title}</span></div>)}
+            {gResults.archivedTodos.map(t=><div key={t.id} onClick={()=>{setTab("todo");setTodoView("archive");setTArchQ(t.title);setGlobalSearch(false);setSearch("");}} style={{...searchResultS,opacity:0.7}}>
+              <span className="bp-kind">보관</span><span style={{flex:1,fontWeight:600}}>{t.title}</span><span style={{fontSize:18,color:"#059669",fontWeight:700}}>완료</span></div>)}
+          </div>
+        )}
+  </>;
+
   return(
-    <div className="bp-app" style={{background:"#F1F5F9",fontFamily:"'Noto Sans KR','Pretendard',-apple-system,sans-serif"}}>
+    <div className="bp-app" style={{background:tab==="schedule"?"#FBFAF5":"#F1F5F9",fontFamily:"'Noto Sans KR','Pretendard',-apple-system,sans-serif"}}>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
 
       {/* Header */}
@@ -1673,116 +1671,76 @@ function BizPlanner(){
 
       <div className="bp-main-content" style={{maxWidth:600,margin:"0 auto",padding:"0 12px"}}>
 
-        {/* Search */}
-        {(tab==="schedule"||tab==="todo"||search)&&<div style={{margin:"12px 0",position:"relative"}}>
-          <input value={search} onChange={e=>{setSearch(e.target.value);if(e.target.value)setGlobalSearch(true);else setGlobalSearch(false);}}
-            placeholder="일정, 할 일 검색" aria-label="전체 검색" style={{...inpS,background:"#fff",borderRadius:12,paddingRight:40,boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}/>
-          {search&&<button onClick={()=>{setSearch("");setGlobalSearch(false);}} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",border:"none",background:"none",color:"#64748B",cursor:"pointer",fontSize:24}}>✕</button>}
-        </div>}
-
-        {/* Global Search Results */}
-        {gResults&&(gResults.events.length+gResults.todos.length+gResults.archivedTodos.length)>0&&(
-          <div style={{background:"#fff",borderRadius:12,marginTop:8,padding:12,boxShadow:"0 2px 8px rgba(0,0,0,0.06)",maxHeight:260,overflow:"auto"}}>
-            <div style={{fontSize:18,fontWeight:700,color:"#64748B",marginBottom:8}}>검색 결과 ({gResults.events.length+gResults.todos.length+gResults.archivedTodos.length}건)</div>
-            {gResults.events.map(e=><div key={e.id} onClick={()=>{setEditEv(e);setShowEF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
-              <span className="bp-kind">일정</span><span style={{flex:1,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.title}</span><span style={{fontSize:18,color:"#64748B",flexShrink:0}}>{e.date}</span></div>)}
-            {gResults.todos.map(t=><div key={t.id} onClick={()=>{setEditTd(t);setShowTF(true);setGlobalSearch(false);setSearch("");}} style={searchResultS}>
-              <span className="bp-kind">할일</span><span style={{flex:1,fontWeight:600}}>{t.title}</span></div>)}
-            {gResults.archivedTodos.map(t=><div key={t.id} onClick={()=>{setTab("todo");setTodoView("archive");setTArchQ(t.title);setGlobalSearch(false);setSearch("");}} style={{...searchResultS,opacity:0.7}}>
-              <span className="bp-kind">보관</span><span style={{flex:1,fontWeight:600}}>{t.title}</span><span style={{fontSize:18,color:"#059669",fontWeight:700}}>완료</span></div>)}
-          </div>
-        )}
+        {tab!=="schedule"&&searchBox}
 
         {/* ═══ SCHEDULE ═══ */}
         {/* ═══ ROUTINE ═══ */}
         {tab==="routine"&&<RoutineTab routines={routines} onToggle={toggleRoutine} today={TODAY} items={routineItems} onUpdateItems={updateRoutineItems} wx={wx[TODAY]}/>}
 
-        {/* ═══ SCHEDULE ═══ */}
-        {tab==="schedule"&&<div role="group" aria-label="보기" style={{display:"flex",gap:4,marginTop:12}}>
-          {[["cal","달력"],["week","주간 표"]].map(([k,l])=><button key={k} aria-pressed={schedView===k} onClick={()=>{setSchedView(k);sv("bp-sched-view",k);}}
-            style={{...segS(schedView===k),flex:1,maxWidth:200}}>{l}</button>)}
-        </div>}
-        {tab==="schedule"&&schedView==="week"&&<WeekTable events={dEvents} onOpen={e=>{setEditEv(e);setShowEF(true);}} onAddTodo={addTodoFromEv} wx={wx} added={new Set(todos.map(t=>t.srcEv).filter(Boolean))}/>}
-        {tab==="schedule"&&schedView!=="week"&&<div className="bp-schedule"><div>
-          <Dashboard events={evAll} todos={todos}/>
-          <CountdownAlarm events={evAll}/>
-          <Calendar currentDate={curDate} selectedDate={selDate} onSelectDate={setSelDate} events={evAll}
-            onMonthChange={d=>{const nd=new Date(curDate);nd.setMonth(nd.getMonth()+d);setCurDate(nd);}}
-            onToday={()=>{setCurDate(new Date());setSelDate(TODAY);}}/>
-          {/* 노트북 폭에서만: 달력 아래 빈 자리에 오늘 루틴과 진행 중인 할 일 (휴대폰은 각 탭에서 본다) */}
-          <div className="bp-side">
-            <button className="bp-side-h" onClick={()=>setTab("routine")}>오늘 루틴 <strong>{routineDone}/{todayRoutineItems.length}</strong><span>루틴 열기</span></button>
-            <button className="bp-side-h" onClick={()=>setTab("todo")}>진행 중인 할 일 <strong>{activeTd}</strong><span>할일 열기</span></button>
-            {todos.filter(t=>!t.completed).sort((x,y)=>(x.dueDate||"9").localeCompare(y.dueDate||"9")).slice(0,5).map(td=>{const late=td.dueDate&&td.dueDate<TODAY;return(
-              <div key={td.id} className="bp-side-row">
-                <button aria-label={`${td.title} 완료로 표시`} onClick={()=>togTd(td.id)}/>
-                <span onClick={()=>{setEditTd(td);setShowTF(true);}}>{td.title}</span>
-                {td.dueDate&&<small style={{color:late?"#DC2626":"#64748B"}}>{late?"초과 ":""}{mdOf(td.dueDate)}</small>}
-              </div>);})}
-            {activeTd===0&&<p className="bp-side-empty">진행 중인 할 일이 없습니다</p>}
+        {/* ═══ SCHEDULE ═══ B 장부 시안: 고른 날의 일정이 먼저, 달력은 그 아래. 색과 모양은 .sb 안에서만 쓴다 */}
+        {tab==="schedule"&&<div className="sb">
+          <div role="group" aria-label="보기" className="sb-views">
+            {[["cal","달력"],["week","주간 표"]].map(([k,l])=><button key={k} className="sb-seg" aria-pressed={schedView===k} onClick={()=>{setSchedView(k);sv("bp-sched-view",k);}}>{l}</button>)}
+            <button className="sb-seg sb-find" aria-expanded={!!(showSearch||search)} onClick={()=>{if(showSearch||search){setShowSearch(false);setSearch("");setGlobalSearch(false);}else setShowSearch(true);}}>검색</button>
           </div>
-          
-          </div><div>
-          {/* Day Events */}
-          <div className="bp-day" style={{marginTop:16}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-              <h3 style={{margin:0,fontSize:24,fontWeight:700,color:"#1E293B",wordBreak:"keep-all"}}>{dateLbl}{dayEvs.length>0&&<span style={{fontSize:18,color:"#64748B",fontWeight:400}}> ({dayEvsVisible.length}건{dayEvsChecked.length>0?` · ✓${dayEvsChecked.length}`:""}{dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length>0?` · 완료${dayEvs.filter(e=>isEvPast(e)&&!checkedEvs.includes(e.id)).length}`:""})</span>}</h3>
-              {dayEvsChecked.length>0&&<button onClick={()=>setShowChecked(!showChecked)} style={{fontSize:18,padding:"4px 8px",borderRadius:8,border:"1px solid #E2E8F0",background:showChecked?"#1E293B":"#F8FAFC",color:showChecked?"#fff":"#64748B",fontWeight:600,cursor:"pointer"}}>
-                {showChecked?"✓ 숨기기":`✓ ${dayEvsChecked.length}건 보기`}
-              </button>}
-            </div>
-            {wx[selDate]&&<div style={{marginBottom:12}}><Wx w={wx[selDate]}/></div>}
-            {dayEvsVisible.length===0&&dayEvsChecked.length===0?<div style={{textAlign:"center",padding:"24px 0",color:"#64748B"}}>
-              
-              <div style={{fontSize:21}}>일정이 없습니다</div>
+          {searchBox}
+          {schedView==="week"&&<WeekTable events={dEvents} onOpen={e=>{setEditEv(e);setShowEF(true);}} onAddTodo={addTodoFromEv} wx={wx} added={new Set(todos.map(t=>t.srcEv).filter(Boolean))}/>}
+          {schedView!=="week"&&<div className="bp-schedule"><div>
+            <header className="sb-head">
+              <p className="sb-kick">{selDate===TODAY?"오늘":<button onClick={()=>{setCurDate(new Date());setSelDate(TODAY);}}>오늘로 돌아가기</button>}</p>
+              <h2>{selDO.getMonth()+1}월 {selDO.getDate()}일 <span>{DAYS_KR[selDO.getDay()]}요일</span> <small>{dayEvsVisible.length}건{pastN>0?` · 완료 ${pastN}`:""}</small></h2>
+              <Dashboard events={evAll} todos={todos}/>
+              {wx[selDate]&&<Wx w={wx[selDate]}/>}
+              {dayEvsChecked.length>0&&<button className="sb-ckbtn" aria-pressed={showChecked} onClick={()=>setShowChecked(!showChecked)}>체크한 일정 {dayEvsChecked.length}건 {showChecked?"숨기기":"보기"}</button>}
+            </header>
+            {dayEvsVisible.length===0&&dayEvsChecked.length===0?<div className="sb-empty">
+              <p>일정이 없습니다</p>
               {(()=>{const next=evAll.filter(e=>e.date>selDate).sort((a,b)=>a.date.localeCompare(b.date))[0];
-                return next?<div style={{fontSize:18,marginTop:4,color:"#1D4ED8",cursor:"pointer"}} onClick={()=>setSelDate(next.date)}>다음: {next.date} — {next.title} →</div>:null;})()}
+                return next?<button onClick={()=>setSelDate(next.date)}>다음 일정: {mdOf(next.date)} {next.title}</button>:null;})()}
             </div>
             :<>
-              {dayEvsVisible.length===0&&<div style={{textAlign:"center",padding:"12px 0",color:"#64748B",fontSize:18}}>모든 일정이 체크됨</div>}
-              <div style={{display:"flex",flexDirection:"column",gap:8}}>
-                {dayEvsVisible.map(ev=><EventCard key={ev.id} ev={ev} isPast={isEvPast(ev)} isChecked={false} onToggleCheck={toggleCheck} onEdit={e=>{setEditEv(e);setShowEF(true);}} onShare={setShareItem}/>)}
-              </div>
-              {/* Checked events (hidden by default) */}
+              {dayEvsVisible.length===0?<p className="sb-empty">모든 일정을 체크했습니다</p>
+              :<ol className="sb-evs" aria-label="일정">
+                {dayEvsVisible.map((ev,i)=><React.Fragment key={ev.id}>
+                  {i===nowAt&&<li className="sb-now"><span>지금 {nowHM}</span></li>}
+                  <EventCard ev={ev} isPast={isEvPast(ev)} isChecked={false} onToggleCheck={toggleCheck} onEdit={e=>{setEditEv(e);setShowEF(true);}} onShare={setShareItem}/>
+                </React.Fragment>)}
+              </ol>}
               {showChecked&&dayEvsChecked.length>0&&<>
-                <div style={{fontSize:18,fontWeight:700,color:"#64748B",margin:"12px 0 4px",display:"flex",alignItems:"center",gap:8}}>
-                  <div style={{flex:1,height:1,background:"#E2E8F0"}}/>
-                  <span>✓ 체크된 일정 ({dayEvsChecked.length})</span>
-                  <div style={{flex:1,height:1,background:"#E2E8F0"}}/>
-                </div>
-                <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                <h3 className="sb-ck-h">체크한 일정 {dayEvsChecked.length}건</h3>
+                <ol className="sb-evs">
                   {dayEvsChecked.map(ev=><EventCard key={ev.id} ev={ev} isPast={isEvPast(ev)} isChecked={true} onToggleCheck={toggleCheck} onEdit={e=>{setEditEv(e);setShowEF(true);}} onShare={setShareItem}/>)}
-                </div>
+                </ol>
               </>}
             </>}
-          </div>
-
-          {/* Upcoming (tomorrow+) */}
-          {upcoming.length>0&&<div style={{marginTop:16}}>
-            <h3 style={{margin:"0 0 8px",fontSize:21,fontWeight:700,color:"#1E293B"}}>다가오는 일정 (내일~)</h3>
-            <div style={{display:"flex",flexDirection:"column",gap:4}}>
-              {upcoming.map(ev=>{const d=pD(ev.date);const isDooray=ev.source==="dooray";const isMulti=ev.endDate&&ev.endDate!==ev.date;return(
-                <div key={ev.id+ev.date} onClick={()=>{setSelDate(ev.date);setEditEv(ev);setShowEF(true);}} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",background:"#fff",borderRadius:12,cursor:"pointer",boxShadow:"0 1px 2px rgba(0,0,0,0.03)"}}>
-                  <div style={{width:34,textAlign:"center",flexShrink:0}}>
-                    <div style={{fontSize:18,fontWeight:700,color:"#64748B"}}>{MONTHS_KR[d.getMonth()]}</div>
-                    <div style={{fontSize:24,fontWeight:800,color:"#1E293B"}}>{d.getDate()}</div>
-                    <div style={{fontSize:18,color:d.getDay()===0?"#DC2626":d.getDay()===6?"#1D4ED8":"#94A3B8"}}>{DAYS_KR[d.getDay()]}</div>
-                  </div>
-                  <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:18,fontWeight:600,color:"#1E293B",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",wordBreak:"keep-all"}}>{CAT[ev.category]?.i} {ev.title}</div>
-                    <div style={{fontSize:18,color:"#64748B",display:"flex",gap:4,flexWrap:"wrap",marginTop:1}}>
-                      {ev.time&&<span>{ev.time}</span>}
-                      {ev.location&&<span>· {ev.location}</span>}
-                      {isMulti&&<span style={{color:"#1D4ED8"}}>~{ev.endDate}</span>}
-                    </div>
-                    {ev.attendees&&<div style={{fontSize:18,color:"#1D4ED8",marginTop:1}}>참석 {ev.attendees}</div>}
-                  </div>
-                  <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2,flexShrink:0}}>
-                    <div style={{width:6,height:6,borderRadius:"50%",background:isDooray?"#1D4ED8":PRI[ev.priority]?.dot||"#94A3B8"}}/>
-                    {isDooray&&<span style={{fontSize:18,color:"#1D4ED8",fontWeight:600}}>D</span>}
-                  </div>
-                </div>);})}</div></div>}
-        </div></div>}
+            <CountdownAlarm events={evAll}/>
+          </div><div>
+            <Calendar currentDate={curDate} selectedDate={selDate} onSelectDate={setSelDate} events={evAll}
+              onMonthChange={d=>{const nd=new Date(curDate);nd.setMonth(nd.getMonth()+d);setCurDate(nd);}}
+              onToday={()=>{setCurDate(new Date());setSelDate(TODAY);}}/>
+            {upcoming.length>0&&<section className="sb-up">
+              <h3>다가오는 일정 (내일~)</h3>
+              {upcoming.map(ev=>{const d=pD(ev.date);const isMulti=ev.endDate&&ev.endDate!==ev.date;return(
+                <button key={ev.id+ev.date} onClick={()=>{setSelDate(ev.date);setEditEv(ev);setShowEF(true);}}>
+                  <span className="sb-up-d"><b>{d.getMonth()+1}/{d.getDate()}</b> {DAYS_KR[d.getDay()]}</span>
+                  <span className="sb-up-t">{ev.title}</span>
+                  <span className="sb-up-m">{[ev.allDay?"종일":ev.time,isMulti&&`~ ${mdOf(ev.endDate)}`,ev.location,ev.attendees&&`참석 ${ev.attendees}`,ev.source==="dooray"&&"두레이"].filter(Boolean).join(" · ")}</span>
+                </button>);})}
+            </section>}
+            {/* 노트북 폭에서만: 오늘 루틴과 진행 중인 할 일 (휴대폰은 각 탭에서 본다) */}
+            <div className="bp-side">
+              <button className="bp-side-h" onClick={()=>setTab("routine")}>오늘 루틴 <strong>{routineDone}/{todayRoutineItems.length}</strong><span>루틴 열기</span></button>
+              <button className="bp-side-h" onClick={()=>setTab("todo")}>진행 중인 할 일 <strong>{activeTd}</strong><span>할일 열기</span></button>
+              {todos.filter(t=>!t.completed).sort((x,y)=>(x.dueDate||"9").localeCompare(y.dueDate||"9")).slice(0,5).map(td=>{const late=td.dueDate&&td.dueDate<TODAY;return(
+                <div key={td.id} className="bp-side-row">
+                  <button aria-label={`${td.title} 완료로 표시`} onClick={()=>togTd(td.id)}/>
+                  <span onClick={()=>{setEditTd(td);setShowTF(true);}}>{td.title}</span>
+                  {td.dueDate&&<small style={{color:late?"var(--acc)":"var(--sub)"}}>{late?"초과 ":""}{mdOf(td.dueDate)}</small>}
+                </div>);})}
+              {activeTd===0&&<p className="bp-side-empty">진행 중인 할 일이 없습니다</p>}
+            </div>
+          </div></div>}
+        </div>}
 
         {/* ═══ TODO ═══ */}
         {tab==="todo"&&<>
@@ -1876,7 +1834,7 @@ function BizPlanner(){
         </button>)}
       </nav>
 
-      {["schedule","todo"].includes(tab)&&<button aria-label={tab==="schedule"?"새 일정":"새 할 일"} className="bp-fab" onClick={()=>{if(tab==="schedule"){setEditEv(null);setShowEF(true);}else{setEditTd(null);setShowTF(true);}}}>+</button>}
+      {["schedule","todo"].includes(tab)&&<button aria-label={tab==="schedule"?"새 일정":"새 할 일"} className="bp-fab" style={tab==="schedule"?{background:"#B5361F",borderRadius:0}:undefined} onClick={()=>{if(tab==="schedule"){setEditEv(null);setShowEF(true);}else{setEditTd(null);setShowTF(true);}}}>+</button>}
 
       {toast&&<div role="alert" className="bp-toast" onClick={()=>setToast("")}>{toast}</div>}
 
@@ -1999,6 +1957,119 @@ function BizPlanner(){
           .bp-main-content{max-width:1120px!important}
           .bp-schedule{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:24px;align-items:start}
           .bp-schedule .bp-day{margin-top:10px!important}
+        }
+        /* ── 일정 탭 (B 장부): 상자와 둥근 모서리 없이 굵은 선과 가는 선으로 나눈다. 먹색과 주홍 하나 ── */
+        .sb{--ink:#15140F;--sub:#625E54;--line:#D8D3C6;--acc:#B5361F;--tint:#F1EDE1;--warn:#8A4B00;--sat:#2B4F7A;--serif:"Iowan Old Style","Palatino","AppleMyungjo","Nanum Myeongjo",serif;color:var(--ink);font-size:21px;line-height:1.45;word-break:keep-all}
+        .sb h2,.sb h3,.sb p,.sb ol{margin:0;padding:0}
+        .sb ol{list-style:none}
+        .sb-seg,.sb-kick button,.sb-title,.sb-act button,.sb-ck,.sb-ckbtn,.sb-empty button,.sb-mnav button,.sb-cell,.sb-up button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;text-align:inherit;cursor:pointer}
+        .sb button:focus-visible,.sb input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+        .sb-views{display:flex;gap:4px;margin-top:12px}
+        .sb-seg{min-height:44px;padding:0 16px;border:1px solid var(--ink);font-weight:600;text-align:center}
+        .sb-seg[aria-pressed=true]{background:var(--ink);color:#FBFAF5}
+        .sb-views .sb-seg{flex:1;max-width:200px}
+        .sb-views .sb-find{flex:none;margin-left:auto}
+        .sb-find[aria-expanded=true]{background:var(--tint)}
+        .sb-chip{min-height:36px;padding:0 12px;border:1px solid var(--acc);border-radius:0;background:var(--tint);color:var(--acc);font-size:21px;font-weight:600;cursor:pointer}
+        .sb-chip[aria-pressed=false]{border-color:var(--line);background:none;color:var(--sub);text-decoration:line-through}
+        .sb-head{margin-top:16px}
+        .sb-kick{min-height:28px;font-size:18px;font-weight:700;color:var(--acc)}
+        .sb-kick button{min-height:44px;text-decoration:underline;text-underline-offset:3px}
+        .sb-head h2{font-family:var(--serif);font-size:42px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+        .sb-head h2 span{font-weight:400}
+        .sb-head h2 small{font-family:'Noto Sans KR',sans-serif;font-size:18px;font-weight:400;letter-spacing:0;color:var(--sub);white-space:nowrap}
+        .sb .bp-sum{margin:8px 0 0;color:var(--sub)}
+        .sb .bp-sum strong{color:var(--ink)}
+        .sb .bp-wx,.sb .bp-wx span,.sb .bp-wk-sun .bp-wk-date .bp-wx span{font-size:18px;font-weight:400;color:var(--sub)}
+        .sb .bp-wx strong,.sb .bp-wk-date .bp-wx strong{font-weight:600;color:var(--ink)}
+        .sb .bp-wx strong.bad,.sb .bp-wk-date .bp-wx strong.bad{color:var(--warn)}
+        .sb-head .bp-wx{margin-top:4px}
+        .sb-ckbtn{margin-top:4px;min-height:44px;font-size:18px;font-weight:600;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+        /* 일정 한 줄: 시각과 버튼 | 본문 | 체크 칸 */
+        .sb-evs{margin-top:12px;border-top:2px solid var(--ink)}
+        .sb-ev{display:grid;grid-template-columns:88px minmax(0,1fr) 28px;grid-template-rows:auto 1fr;column-gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+        .sb-ev.on{background:var(--tint)}
+        .sb-time{grid-column:1;grid-row:1;font-variant-numeric:tabular-nums}
+        .sb-time b{display:block;font-family:var(--serif);font-size:24px;line-height:1.3;font-weight:700}
+        .sb-time span{display:block;font-size:18px;color:var(--sub)}
+        .sb-ev.hi .sb-time b{color:var(--acc)}
+        .sb-act{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:flex-start}
+        .sb-act button{min-height:44px;font-size:18px;font-weight:600;color:var(--sub);white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+        .sb-body{grid-column:2;grid-row:1/3;min-width:0;cursor:pointer}
+        .sb-title{display:block;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+        .sb-tags{display:flex;flex-wrap:wrap;gap:0 10px;margin-top:2px;font-size:18px;font-weight:700;color:var(--sub)}
+        .sb-tags .a{color:var(--acc)}
+        .sb-meta{font-size:18px;color:var(--sub);overflow-wrap:anywhere}
+        .sb-ck{grid-column:3;grid-row:1;position:relative;width:24px;height:24px;margin-top:3px;border:2px solid var(--sub)}
+        .sb-ck::after{content:"";position:absolute;inset:-12px}
+        .sb-ck[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+        .sb-ck[aria-pressed=true]::before{content:"✓";display:block;font-size:18px;line-height:20px;text-align:center;color:#FBFAF5}
+        .sb-ev.past .sb-title,.sb-ev.past .sb-time b{font-weight:600;color:var(--sub)}
+        .sb-ev.ck .sb-title{text-decoration:line-through}
+        .sb-now{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:18px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+        .sb-now::after{content:"";flex:1;height:2px;background:var(--acc)}
+        .bp-ico{font-style:normal;margin-right:4px}
+        .sb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+        .sb-ck-h{margin-top:16px;font-size:18px;font-weight:700;color:var(--sub)}
+        .sb-empty{padding:24px 0;color:var(--sub)}
+        .sb-empty button{display:block;min-height:44px;font-size:18px;color:var(--acc);text-align:left;text-decoration:underline;text-underline-offset:3px}
+        .sb-next{margin-top:24px;padding:12px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+        .sb-next h3{font-size:18px;font-weight:700;color:var(--sub)}
+        .sb-next li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;padding:6px 0}
+        .sb-next li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+        .sb-next li span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .sb-next li small{grid-column:2;font-size:18px;color:var(--sub)}
+        /* 달력: 날짜마다 건수를 숫자로 */
+        .sb-month{margin-top:24px}
+        .sb-mnav{display:flex;align-items:center;justify-content:space-between}
+        .sb-mnav>div{display:flex;align-items:center;gap:8px}
+        .sb-mnav strong{font-family:var(--serif);font-size:24px;font-variant-numeric:tabular-nums}
+        .sb-mnav>button{min-width:44px;min-height:44px;text-align:center}
+        .sb-mnav .sb-seg{min-height:36px;padding:0 12px;border:1px solid var(--ink);font-size:18px;color:var(--acc)}
+        .sb-grid{display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px;border-top:2px solid var(--ink);text-align:center}
+        .sb-grid>*{border-bottom:1px solid var(--line)}
+        .sb-wd{padding:4px 0;font-size:18px;font-weight:700;color:var(--sub)}
+        .sb-cell{min-height:60px;padding:4px 0;border-bottom:1px solid var(--line);font-family:var(--serif);font-size:24px;text-align:center;font-variant-numeric:tabular-nums}
+        .sb-cell span{display:block;font-family:'Noto Sans KR',sans-serif;font-size:18px;font-weight:700;line-height:1.1;color:var(--acc)}
+        .sb .sun{color:var(--acc)}
+        .sb .sat{color:var(--sat)}
+        .sb-cell.today{background:var(--tint);font-weight:700}
+        .sb-cell[aria-pressed=true]{background:var(--ink);color:#FBFAF5;font-weight:700}
+        .sb-cell[aria-pressed=true] span{color:inherit}
+        .sb-up{margin-top:24px}
+        .sb-up h3{margin-bottom:8px;padding-top:8px;border-top:2px solid var(--ink);font-size:21px;font-weight:700}
+        .sb-up button{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:8px;align-items:baseline;width:100%;padding:8px 0;border-top:1px solid var(--line)}
+        .sb-up-d{font-size:18px;color:var(--sub);font-variant-numeric:tabular-nums}
+        .sb-up-d b{font-size:21px;color:var(--ink)}
+        .sb-up-t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .sb-up-m{grid-column:2;font-size:18px;color:var(--sub)}
+        /* 주간 표: 기존 구조에 색과 선만 덮어쓴다 */
+        .sb .bp-wk-h{margin:24px 0 0;font-size:24px;font-weight:800;color:var(--ink)}
+        .sb .bp-wk-h span{font-size:18px;color:var(--sub)}
+        .sb .bp-wk-day{margin:12px 0 0;background:none;border:0;border-top:2px solid var(--ink);border-radius:0;overflow:visible}
+        .sb .bp-wk-today{border-top:4px solid var(--acc)}
+        .sb .bp-wk-date{padding:12px 0 0;background:none;border-bottom:0;color:var(--ink)}
+        .sb .bp-wk-date b{font-family:var(--serif)}
+        .sb .bp-wk-date em{padding:0;background:none;font-size:18px;color:var(--acc)}
+        .sb .bp-wk-date small{color:var(--sub)}
+        .sb .bp-wk-sun .bp-wk-date b,.sb .bp-wk-sun .bp-wk-date>span{color:var(--acc)}
+        .sb .bp-wk{margin-top:8px;color:var(--ink)}
+        .sb .bp-wk tr{padding:10px 0;border-bottom:0;border-top:1px solid var(--line)}
+        .sb .bp-wk td.c1{color:var(--ink)}
+        .sb .bp-wk td small,.sb .bp-wk td[data-l]::before,.sb .bp-wk-more b,.sb .bp-wk-wait{color:var(--sub)}
+        .sb .bp-wk-t button{color:var(--ink);text-decoration:underline;text-decoration-color:var(--sub);text-underline-offset:4px}
+        .sb .bp-wk-add button{border-color:var(--sub);border-radius:0;background:none;color:var(--ink)}
+        .sb .bp-wk-add button:disabled{border-style:dashed;border-color:var(--sub);color:var(--sub)}
+        .sb .bp-wk tr.bp-wk-more{padding:8px 12px;border-top:0;background:var(--tint)}
+        @media(min-width:1024px){
+          .sb .bp-schedule{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px}
+          .sb .bp-side{margin-top:24px;padding:0;background:none;border-radius:0;box-shadow:none}
+          .sb .bp-side-h{border-top:1px solid var(--line);color:var(--ink)}
+          .sb .bp-side-h:first-child{border-top:2px solid var(--ink)}
+          .sb .bp-side-h strong,.sb .bp-side-h span{color:var(--acc)}
+          .sb .bp-side-row{border-top:1px solid var(--line);color:var(--ink)}
+          .sb .bp-side-row button{border-color:var(--sub);border-radius:0;background:none}
+          .sb .bp-side-empty{color:var(--sub)}
         }
       `}</style>
     </div>
