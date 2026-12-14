@@ -189,6 +189,13 @@ const pD = s => { const[y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d
 const dBtw = (a,b) => Math.floor((pD(b)-pD(a))/864e5);
 // 앱을 연 채로 자정을 넘기면 8초 다시 읽기와 화면 복귀 때 새 날짜로 바꾼다 (BizPlanner 의 Local storage sync)
 let TODAY = fmt(new Date());
+// brief:start (test/brief.test.js 가 이 구간을 읽는다)
+// 오늘 브리핑 창이 뜨는 시각. 지금 시각까지 지난 것 중 가장 늦은 칸의 이름("YYYY-MM-DD-HH")을 돌려주고, 7시 전이면 null.
+// 놓친 칸이 여럿이어도(앱을 늦게 열었을 때) 가장 늦은 칸 하나만 띄운다. 닫은 칸(shown)과 그보다 이른 칸은 다시 띄우지 않는다.
+const BRIEF_H=[7,8,9,12,16,18];
+const briefSlot=d=>{const h=BRIEF_H.filter(x=>x<=d.getHours()).pop();return h==null?null:`${fmt(d)}-${String(h).padStart(2,"0")}`;};
+const briefDue=(d,shown)=>{const k=briefSlot(d);return k&&k>(shown||"")?k:null;};
+// brief:end
 // ─── 할 일: 경과 기간 묶음, 중복 의심 ───
 // 만든 날부터 지난 날수로 묶는다. 1개월은 30일로 센다. 만든 날이 없는 옛 항목은 0일로 본다.
 const AGE_G=[[0,"1주 미만"],[7,"1주 이상"],[14,"2주 이상"],[21,"3주 이상"],[30,"1개월 이상"]];
@@ -339,6 +346,42 @@ async function doorayCall(action,{params,body}={}){
 // "3분 전" 같은 상대 시각
 const ago=iso=>{if(!iso)return"";const m=Math.floor((Date.now()-new Date(iso).getTime())/60000);
   return m<1?"방금":m<60?`${m}분 전`:m<1440?`${Math.floor(m/60)}시간 전`:`${Math.floor(m/1440)}일 전`;};
+
+// ─── 오늘 브리핑 창 ───
+// 정해진 시각마다 오늘 일정, 오늘 끝낼 일, 마감, 중요 할 일을 한 장에 보여 준다. 보기만 하는 창이고 고치는 일은 각 탭에서 한다.
+// 다른 창(입력창, 설정) 밑에 깔려 뜨므로, 다른 창이 열려 있으면 초점을 가져오지 않는다.
+function BriefDialog({slot,evs,picked,doneN,due,high,routine,onClose,onGo}){
+  const h=+slot.slice(-2),d=pD(slot.slice(0,10)),ref=useRef(null);
+  useEffect(()=>{if(document.querySelectorAll(".bp-overlay").length===1&&ref.current)ref.current.focus({preventScroll:true});},[]);
+  const MAX=6;
+  const sec=(label,items,row,more)=>items.length>0&&<section>
+    <h4>{label}<span>{items.length}건{more||""}</span></h4>
+    <ul>{items.slice(0,MAX).map(row)}</ul>
+    {items.length>MAX&&<p className="bf-more">외 {items.length-MAX}건</p>}
+  </section>;
+  const td=t=>{const late=t.dueDate&&t.dueDate<TODAY;return <li key={t.id}><span className="bf-t">{t.title}</span>
+    {t.dueDate&&<span className={late||t.dueDate===TODAY?"bf-s a":"bf-s"}>{late?`마감 ${dBtw(t.dueDate,TODAY)}일 지남`:t.dueDate===TODAY?"오늘 마감":`마감 ${mdOf(t.dueDate)}`}</span>}</li>;};
+  const empty=!evs.length&&!picked.length&&!due.length&&!high.length;
+  return(
+    <div className="bp-overlay" style={modalOverlay} onClick={onClose}><div className="bp-sheet bf" role="dialog" aria-modal="true" aria-labelledby="bf-h" style={modalCont} onClick={e=>e.stopPropagation()}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+        <div><p className="bf-kick">오늘 브리핑 · {h<12?`오전 ${h}시`:h===12?"낮 12시":`오후 ${h-12}시`}</p>
+          <h3 id="bf-h">{d.getMonth()+1}월 {d.getDate()}일 <span>{DAYS_KR[d.getDay()]}요일</span></h3></div>
+        <button onClick={onClose} aria-label="닫기" style={closeS}>✕</button></div>
+      <div className="bf-body">
+      {empty&&<p className="bf-empty">오늘 일정과 챙길 할 일이 없습니다.</p>}
+      {sec("일정",evs,e=><li key={e.id} className={e.past?"past":""}><span className="bf-tm">{e.allDay||!e.time?"종일":e.time}</span><span className="bf-t">{e.title}</span>{e.location&&<span className="bf-s">{e.location}</span>}</li>,evs.some(e=>e.past)?` · 남은 ${evs.filter(e=>!e.past).length}건`:"")}
+      {sec("오늘 끝낼 일",picked,td,doneN>0?` · 완료 ${doneN}건`:"")}
+      {sec("마감이 오늘이거나 지난 일",due,td)}
+      {sec("우선순위 상",high,td)}
+      {routine.all>0&&<p className="bf-rt">루틴 <strong>{routine.done}</strong> / {routine.all}</p>}
+      </div>
+      <div className="bf-act">
+        <button onClick={onGo}>오늘 탭 열기</button>
+        <button ref={ref} className="pri" onClick={onClose}>닫기</button>
+      </div>
+    </div></div>);
+}
 
 // ─── Notification Helper ───
 function requestNotifPermission(){try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission();}catch{}}
@@ -1234,7 +1277,9 @@ function BizPlanner(){
   // 클라우드 동기화 상태 (syncCloud). gen 은 로그아웃할 때마다 바뀌어 그 전에 시작한 동기화의 결과를 버리게 한다. mem 은 기준점을 저장하지 못했을 때 쓰는 메모리 사본
   const syncRef=useRef({busy:false,again:false,force:false,pending:false,timer:0,at:0,uid:null,gen:0,mem:null,run:()=>{}});
   const tapAt=useRef(0); // 오늘 탭 완료와 빼기의 두 번 탭 막기
-  const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoKw,setTodoKw]=useState("");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
+  const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoKw,setTodoKw]=useState("");
+  // 오늘 브리핑: 띄울 칸 이름 또는 null. 닫은 칸은 기기마다 localStorage "bp-brief-shown" 에 적는다 (동기화하지 않는다. 기기마다 한 번씩 뜬다)
+  const[brief,setBrief]=useState(null);const briefSum=useRef(()=>"");const briefNoti=useRef("");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
   const[todoSort,setTodoSort]=useState("priority");const[globalSearch,setGlobalSearch]=useState(false);
   const[dEvents,setDEvents]=useState(()=>ld("bp-dooray-events",[]));
   const[schedView,setSchedView]=useState(()=>ld("bp-sched-view","cal"));
@@ -1474,7 +1519,7 @@ function BizPlanner(){
     return()=>clearTimeout(t);
   },[user]);
 
-  useEffect(()=>{const h=e=>{if(e.key==="Escape"){if(shareItem)setShareItem(null);else if(dupPair)setDupPair(null);else if(showSettings)setShowSettings(false);else if(showEF){setShowEF(false);setEditEv(null);}else if(showTF){setShowTF(false);setEditTd(null);}else if(globalSearch){setGlobalSearch(false);setSearch("");}}}; document.addEventListener("keydown",h);return()=>document.removeEventListener("keydown",h);},[shareItem,dupPair,showSettings,showEF,showTF,globalSearch]);
+  useEffect(()=>{const h=e=>{if(e.key==="Escape"){if(shareItem)setShareItem(null);else if(dupPair)setDupPair(null);else if(showSettings)setShowSettings(false);else if(showEF){setShowEF(false);setEditEv(null);}else if(showTF){setShowTF(false);setEditTd(null);}else if(brief)closeBrief();else if(globalSearch){setGlobalSearch(false);setSearch("");}}}; document.addEventListener("keydown",h);return()=>document.removeEventListener("keydown",h);},[shareItem,dupPair,showSettings,showEF,showTF,globalSearch,brief]);
 
   // 이 기기에 바로 저장하고, 클라우드에는 1.5초 모아서 병합해 올린다 (syncCloud)
   const persist=useCallback((k,d,s)=>{s(d);sv(k,d);queueSync();},[queueSync]);
@@ -1647,6 +1692,17 @@ function BizPlanner(){
     else{evDate.setHours(23,59,59);}
     return now>evDate;
   };
+  // 오늘 브리핑: 8초마다, 화면으로 돌아올 때 시각을 본다. 앱이 닫혀 있거나 휴대폰에서 뒤로 가 있으면 뜨지 않고, 다시 열 때 가장 늦은 칸 하나가 뜬다.
+  // 맥에서 다른 탭을 보고 있을 때를 위해 브라우저 알림도 칸마다 한 번 보낸다 (알림 허용 상태일 때만)
+  useEffect(()=>{const ck=()=>{const k=briefDue(new Date(),localStorage.getItem("bp-brief-shown"));if(!k)return;setBrief(k);
+      if(briefNoti.current!==k){briefNoti.current=k;showNotif("오늘 브리핑",briefSum.current());}};
+    const vis=()=>{if(!document.hidden)ck();};
+    ck();const t=setInterval(ck,8000);document.addEventListener("visibilitychange",vis);
+    return()=>{clearInterval(t);document.removeEventListener("visibilitychange",vis);};},[]);
+  const closeBrief=()=>{try{localStorage.setItem("bp-brief-shown",briefSlot(new Date())||brief);}catch{}setBrief(null);};
+  const briefEvs=()=>dedup(evAll.filter(e=>e.date===TODAY||(e.endDate&&e.date<=TODAY&&e.endDate>=TODAY))).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  briefSum.current=()=>`일정 ${briefEvs().length}건 · 오늘 끝낼 일 ${todos.filter(t=>isPicked(t)&&!t.completed).length}건`;
+
   const dayEvs=dedup(evAll.filter(e=>{
     if(e.date===selDate) return true;
     if(e.endDate && e.date<=selDate && e.endDate>=selDate) return true;
@@ -1957,6 +2013,12 @@ function BizPlanner(){
       {toast&&<div role="alert" className="bp-toast" onClick={()=>setToast("")}>{toast}</div>}
 
       {/* Modals */}
+      {brief&&(()=>{const pk=tdToday.filter(t=>!t.completed),inPk=new Set(pk.map(t=>t.id)),act=todos.filter(t=>!t.completed&&!inPk.has(t.id));
+        const due=act.filter(t=>t.dueDate&&t.dueDate<=TODAY).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)),inDue=new Set(due.map(t=>t.id));
+        const ri=routineItems.filter(r=>routineActive(r,TODAY)),rd=routines[TODAY]||{};
+        return <BriefDialog slot={brief} evs={briefEvs().map(e=>({...e,past:isEvPast(e)}))} picked={pk} doneN={tdToday.length-pk.length} due={due}
+          high={act.filter(t=>t.priority==="high"&&!inDue.has(t.id))} routine={{all:ri.length,done:ri.filter(r=>rd[r.id]).length}}
+          onClose={closeBrief} onGo={()=>{closeBrief();setTab("today");window.scrollTo(0,0);}}/>;})()}
       {showEF&&<EventForm event={editEv} onSave={saveEv} onClose={closeEF} onDelete={delEv} selectedDate={selDate} doorayOn={dooray.st==='synced'}/>}
       {showTF&&<TodoForm todo={editTd} onSave={saveTd} onClose={()=>{setShowTF(false);setEditTd(null);}} onDelete={delTd}/>}
       {shareItem&&<ShareModal item={shareItem} onClose={()=>setShareItem(null)}/>}
@@ -2004,6 +2066,30 @@ function BizPlanner(){
         .td-dup-act{flex:1 1 auto;display:flex;align-items:center;gap:10px}
         .td-dup button{margin-left:auto;min-height:44px;padding:0 16px;border:1px solid #B5361F;border-radius:0;background:#FBFAF5;color:#B5361F;font-size:18px;font-weight:600;cursor:pointer}
         /* 오늘 끝낼 일 고르기: 고르면 주홍으로 채운다 */
+        /* 오늘 브리핑 창: 상자 없이 선으로 나눈다 */
+        .bf{color:#15140F;display:flex;flex-direction:column;overflow:hidden!important}
+        .bf-body{flex:1;min-height:0;overflow-y:auto}
+        .bf-kick{font-size:18px;font-weight:700;color:#B5361F}
+        .bf h3{margin:0;font-size:28px;font-weight:700;line-height:1.2}
+        .bf h3 span{font-weight:400}
+        .bf section{margin-top:16px;border-top:2px solid #15140F;padding-top:8px}
+        .bf h4{display:flex;align-items:baseline;gap:8px;margin:0;font-size:21px;font-weight:700}
+        .bf h4 span{font-size:18px;font-weight:400;color:#625E54}
+        .bf ul{list-style:none;margin:0;padding:0}
+        .bf li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;padding:8px 0;border-bottom:1px solid #D8D3C6}
+        .bf li.past{color:#8C877A}
+        .bf-tm{flex:none;min-width:3.4em;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+        .bf-t{flex:1 1 60%;min-width:0;font-size:21px;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+        .bf-s{font-size:18px;color:#625E54}
+        .bf-s.a{color:#B5361F;font-weight:700}
+        .bf li.past .bf-s{color:#8C877A}
+        .bf-more,.bf-rt,.bf-empty{margin-top:8px;font-size:18px;color:#625E54}
+        .bf-empty{padding:16px 0}
+        .bf-rt{margin-top:16px;border-top:2px solid #15140F;padding-top:8px}
+        .bf-rt strong{color:#15140F}
+        .bf-act{display:flex;gap:8px;margin-top:20px}
+        .bf-act button{flex:1;min-height:48px;border:2px solid #15140F;border-radius:0;background:#FBFAF5;color:#15140F;font-size:21px;font-weight:700;cursor:pointer}
+        .bf-act .pri{background:#15140F;color:#FBFAF5}
         /* 키워드 줄: 한 줄로 두고 넘치면 옆으로 민다 */
         .td-kw{display:flex;gap:4px;align-items:center;margin-bottom:8px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
         .td-kw::-webkit-scrollbar{display:none}
