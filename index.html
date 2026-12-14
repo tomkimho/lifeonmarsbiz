@@ -61,17 +61,6 @@ const fbDb = fbReady ? firebase.firestore() : null;
 const fbGoogle = fbReady ? new firebase.auth.GoogleAuthProvider() : null;
 if(fbGoogle) fbGoogle.addScope('https://www.googleapis.com/auth/drive.file');
 
-async function cloudLoad(uid) {
-  if (!fbDb) return null;
-  try { const doc = await fbDb.collection('users').doc(uid).get(); return doc.exists ? doc.data() : null; }
-  catch(e) { console.error("Cloud load:",e); return null; }
-}
-async function cloudSaveAll(uid, data) {
-  if (!fbDb) return;
-  try { await fbDb.collection('users').doc(uid).set({ ...data, lastUpdated: new Date().toISOString() }, { merge: true }); }
-  catch(e) { console.error("Cloud save:",e); }
-}
-
 // ─── Google Drive Backup/Restore ───
 const DRIVE_FOLDER='BizPlanner_Backups';
 const DRIVE_API='https://www.googleapis.com/drive/v3';
@@ -249,6 +238,72 @@ console.assert([{todayDate:"2000-01-01"},{todayDate:null},{},{todayDate:TODAY,co
 // ─── Storage ───
 function ld(k,fb){try{const r=localStorage.getItem(k);return r?JSON.parse(r):fb;}catch{return fb;}}
 function sv(k,d){try{localStorage.setItem(k,JSON.stringify(d));}catch(e){console.error(e);}}
+
+// ─── 클라우드 동기화: 세 갈래 병합 ───
+// base 는 이 기기가 마지막으로 클라우드와 맞춘 상태(bp-sync-base), mine 은 지금 이 기기, theirs 는 지금 클라우드.
+// base 에서 이 기기가 바꾼 것만 클라우드 위에 얹으므로 다른 기기에서 바꾼 항목과 칸은 그대로 남는다.
+// 같은 칸을 양쪽에서 다르게 바꿨으면 지금 저장하는 이 기기 쪽을 쓴다. 한쪽은 지우고 다른 쪽은 고쳤으면 고친 쪽을 남긴다 (말없이 잃지 않도록).
+const SYNC_KEYS=["bp-events","bp-todos","bp-memos","bp-contacts","bp-routines","bp-routine-items","bp-memo-archive","bp-todo-archive"];
+const syncFb=k=>k==="bp-routines"?{}:k==="bp-routine-items"?DEFAULT_ROUTINES:[];
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+// 칸 없음, null, false 는 모두 '값 없음'으로 본다. 오늘 고르기나 루틴 체크를 눌렀다 다시 뺀 것은 바꾼 것이 아니다
+const nil=x=>x==null||x===false;
+// Firestore 는 객체 칸 순서를 지키지 않으므로 칸 순서와 상관없이 비교한다
+const eq=(a,b)=>{
+  if(a===b||nil(a)&&nil(b))return true;
+  if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
+  if(!isObj(a)||!isObj(b))return false;
+  const ka=Object.keys(a).filter(k=>!nil(a[k]));
+  return ka.length===Object.keys(b).filter(k=>!nil(b[k])).length&&ka.every(k=>eq(a[k],b[k]));
+};
+// id 가 모두 있고 겹치지 않는 목록만 항목 단위로 병합한다
+const byId=a=>Array.isArray(a)&&a.every(x=>isObj(x)&&x.id!=null)&&new Set(a.map(x=>x.id)).size===a.length;
+// 한쪽에만 남은 것: 남은 쪽이 base 그대로면 다른 쪽에서 지운 것이고, 바뀌었으면 고친 쪽을 남긴다
+const keep1=(b,x)=>b!==undefined&&eq(x,b)?undefined:x;
+function merge3(b,m,t){
+  if(eq(m,b)||eq(m,t))return t;
+  if(eq(t,b))return m;
+  if(byId(m)&&byId(t)&&(b===undefined||byId(b))){
+    const B=new Map((b||[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Map(t.map(x=>[x.id,x]));
+    // 순서: 이 기기에서 순서를 바꿨으면 이 기기 순서, 아니면 클라우드 순서. 한쪽에만 새로 생긴 항목은 뒤에 붙인다
+    const moved=!eq(m.map(x=>x.id).filter(id=>B.has(id)),(b||[]).map(x=>x.id).filter(id=>M.has(id)));
+    return [...new Set([...(moved?m:t),...(moved?t:m)].map(x=>x.id))]
+      .map(id=>!M.has(id)?keep1(B.get(id),T.get(id)):!T.has(id)?keep1(B.get(id),M.get(id)):merge3(B.get(id),M.get(id),T.get(id)))
+      .filter(x=>x!==undefined);
+  }
+  if(isObj(m)&&isObj(t)){
+    const bb=isObj(b)?b:{},out={};
+    new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{
+      const bk=own(bb,k)?bb[k]:undefined;
+      const v=!own(m,k)?keep1(bk,t[k]):!own(t,k)?keep1(bk,m[k]):merge3(bk,m[k],t[k]);
+      if(v!==undefined)out[k]=v;
+    });
+    return out;
+  }
+  return m;
+}
+// 이 기기의 동기화 대상 (두레이 일정은 클라우드에 올리지 않는다)
+const localSync=()=>Object.fromEntries(SYNC_KEYS.map(k=>{const v=ld(k,null)??syncFb(k);return[k,k==="bp-events"&&Array.isArray(v)?v.filter(e=>e.source!=="dooray"):v];}));
+const ldBase=uid=>{const b=ld("bp-sync-base",null);return b&&b.uid===uid&&isObj(b.data)?b.data:null;};
+// 저장하지 못하면(용량 초과) 지우고 false 를 돌려준다. 낡은 기준점은 다른 기기의 변경을 이 기기의 변경으로 잘못 보게 한다
+const svBase=(uid,data)=>{try{localStorage.setItem("bp-sync-base",JSON.stringify({uid,data}));return true;}catch(e){localStorage.removeItem("bp-sync-base");console.warn("bp-sync-base:",e);return false;}};
+console.assert((()=>{
+  // 이 기기: a 완료, c 삭제, x 삭제, d 추가 / 다른 기기: a 오늘로 고름(칸 순서도 다름), b 제목 고침, x 고침, e 추가
+  const b=[{id:"a",t:"A",c:false},{id:"b",t:"B"},{id:"c",t:"C"},{id:"x",n:1}];
+  const m=[{id:"a",t:"A",c:true},{id:"b",t:"B"},{id:"d",t:"D"}];
+  const t=[{td:"1",c:false,t:"A",id:"a"},{id:"b",t:"B2"},{id:"c",t:"C"},{id:"x",n:2},{id:"e",t:"E"}];
+  return eq(merge3(b,m,t),[{id:"a",t:"A",c:true,td:"1"},{id:"b",t:"B2"},{id:"x",n:2},{id:"e",t:"E"},{id:"d",t:"D"}])
+    &&eq(merge3({d:{r1:true}},{d:{r1:true,r2:true}},{d:{r1:false},e:{r3:true}}),{d:{r1:false,r2:true},e:{r3:true}})
+    &&eq(merge3([{id:1},{id:2},{id:3}],[{id:3},{id:1},{id:2}],[{id:1},{id:2},{id:3},{id:4}]).map(x=>x.id),[3,1,2,4])
+    &&eq(merge3([{id:1,v:1}],[{id:1,v:2}],[{id:1,v:1}]),[{id:1,v:2}])&&eq(merge3([{id:1,v:1}],[{id:1,v:1}],[]),[])
+    &&eq(merge3([1],[1,2],[1,3]),[1,2])&&!eq([1,2],[2,1])&&eq({x:1,y:undefined},{x:1})
+    // 눌렀다 뺀 것(null, false)은 다른 기기의 고르기와 체크를 이기지 않고, 다른 기기에서 지운 항목을 되살리지 않는다
+    &&eq({x:1,y:null,z:false},{x:1})&&!eq({x:0},{})
+    &&eq(merge3([{id:"x"}],[{id:"x",td:null}],[{id:"x",td:"1"}]),[{id:"x",td:"1"}])
+    &&eq(merge3([{id:"x"},{id:"y"}],[{id:"x",td:null},{id:"y"}],[{id:"y"}]),[{id:"y"}])
+    &&eq(merge3({},{d:{r:false}},{d:{r:true}}),{d:{r:true}});
+})(),"merge3");
 
 // ─── Dooray API ───
 // 항상 {ok:true,...} 또는 {ok:false,error,code} 를 돌려준다. 로그인한 사용자만 호출할 수 있다.
@@ -1158,7 +1213,9 @@ function BizPlanner(){
   const[showEF,setShowEF]=useState(false);const[showTF,setShowTF]=useState(false);
   const[editEv,setEditEv]=useState(null);const[editTd,setEditTd]=useState(null);
   const[shareItem,setShareItem]=useState(null);const[showSettings,setShowSettings]=useState(false);
-  const cloudOkRef=useRef(false); // SAFETY: only allow cloud writes after successful cloud load
+  const cloudOkRef=useRef(false); // 클라우드와 한 번이라도 맞췄는지 (오류 표시에 쓴다. 자동 백업 effect 도 보지만 설치될 때 한 번만 봐서 지금은 백업이 돌지 않는다)
+  // 클라우드 동기화 상태 (syncCloud). gen 은 로그아웃할 때마다 바뀌어 그 전에 시작한 동기화의 결과를 버리게 한다. mem 은 기준점을 저장하지 못했을 때 쓰는 메모리 사본
+  const syncRef=useRef({busy:false,again:false,force:false,pending:false,timer:0,at:0,uid:null,gen:0,mem:null,run:()=>{}});
   const tapAt=useRef(0); // 오늘 탭 완료와 빼기의 두 번 탭 막기
   const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
   const[todoSort,setTodoSort]=useState("priority");const[globalSearch,setGlobalSearch]=useState(false);
@@ -1236,13 +1293,15 @@ function BizPlanner(){
     });
   };
   const logout=()=>{
+    // 대기 중이거나 진행 중인 동기화가 지운 데이터와 기준점을 다시 쓰거나 다음 계정에 올리지 않게 먼저 끊는다
+    const S=syncRef.current;S.uid=null;S.gen++;S.busy=S.force=S.again=S.pending=false;S.mem=null;clearTimeout(S.timer);
     if(fbAuth)fbAuth.signOut();
-    cloudOkRef.current=false; // prevent any pending saves
+    cloudOkRef.current=false;
     setSkipLogin(false);localStorage.removeItem("bp-skip-login");
     // Clear all state so next user gets fresh data
     setEvents([]);setTodos([]);setRoutines({});setRoutineItems(DEFAULT_ROUTINES);setTodoArchive([]);
     // Clear localStorage for this session
-    ["bp-events","bp-todos","bp-memos","bp-contacts","bp-routines","bp-saved","bp-routine-items","bp-memo-archive","bp-todo-archive","bp-dooray-events","bp-dooray-at","bp-dooray-extra"].forEach(k=>localStorage.removeItem(k));setDEvents([]);
+    ["bp-events","bp-todos","bp-memos","bp-contacts","bp-routines","bp-saved","bp-routine-items","bp-memo-archive","bp-todo-archive","bp-sync-base","bp-dooray-events","bp-dooray-at","bp-dooray-extra"].forEach(k=>localStorage.removeItem(k));setDEvents([]);
     setCloudSt("idle");setLoading(true);
   };
 
@@ -1280,89 +1339,81 @@ function BizPlanner(){
   // 예전 버전이 bp-events 에 섞어 둔 두레이 일정을 한 번 걷어낸다 (지금은 bp-dooray-events 에 따로 둔다).
   useEffect(()=>{const e=ld("bp-events",[]);if(e.some(x=>x.source==="dooray"))sv("bp-events",e.filter(x=>x.source!=="dooray"));},[]);
 
-  // ─── Init: load local + cloud + Dooray ───
+  // ─── 클라우드 동기화 ───
+  // 저장할 때(1.5초 모아서), 30초마다, 화면으로 돌아올 때 모두 syncCloud 하나로 맞춘다.
+  // transaction 안에서 클라우드를 읽고 세 갈래로 병합해(merge3) 달라진 칸만 쓴다. 읽고 쓰는 사이 다른 기기가 쓰면 Firestore 가 처음부터 다시 한다.
+  // 실패하면(오프라인 등) 이 기기의 변경은 그대로 두었다가 다음 저장이나 30초 뒤에 다시 올린다.
+  const queueSync=useCallback(()=>{const S=syncRef.current;clearTimeout(S.timer);S.pending=true;S.timer=setTimeout(()=>S.run(),1500);},[]);
+  const syncCloud=useCallback(async()=>{
+    const S=syncRef.current;
+    if(!user||!fbDb||S.uid!==user.uid)return;
+    if(S.busy){S.again=true;return;}
+    const gen=S.gen;
+    S.busy=true;S.pending=false;S.at=Date.now();clearTimeout(S.timer);setCloudSt("syncing");
+    // 저장소에 없는 칸은 로그아웃이 지운 것이다. 지운 것으로 보지 않고 클라우드를 따른다 (낡은 기준점이 남아 있어도 클라우드를 비우지 않게)
+    const abs=new Set(SYNC_KEYS.filter(k=>localStorage.getItem(k)===null));
+    const mine=localSync(),base=ldBase(user.uid)||(S.mem&&S.mem.uid===user.uid?S.mem.data:null),force=S.force;
+    const dirty=force||!base||SYNC_KEYS.some(k=>!abs.has(k)&&!eq(mine[k],base[k]));
+    try{
+      const ref=fbDb.collection("users").doc(user.uid);
+      const merged=await fbDb.runTransaction(async tx=>{
+        const snap=await tx.get(ref),d=(snap.exists&&snap.data())||{};
+        // 복원했거나 클라우드에 없는 칸(처음 로그인, 문서가 지워짐)은 이 기기 것을 그대로 올린다 (기기 데이터를 지우지 않는다).
+        // 기준점이 없으면(이 버전 첫 실행, 다시 로그인) 예전처럼 클라우드를 따른다
+        const m=Object.fromEntries(SYNC_KEYS.map(k=>[k,force||d[k]==null?mine[k]:base&&!abs.has(k)?merge3(base[k],mine[k],d[k]):d[k]]));
+        // 한 기기에서 보관하고 다른 기기에서 같은 할 일을 고치면 두 목록에 모두 남는다. 고친 쪽을 남기는 규칙대로 할 일 목록에만 둔다
+        const td=m["bp-todos"],ta=m["bp-todo-archive"];
+        if(Array.isArray(td)&&Array.isArray(ta)){const act=new Set(td.map(x=>x?.id).filter(id=>id!=null));m["bp-todo-archive"]=ta.filter(x=>x?.id==null||!act.has(x.id));}
+        const ch=SYNC_KEYS.filter(k=>!eq(m[k],d[k]??syncFb(k)));
+        // update 는 이름 준 칸을 통째로 바꾼다. set merge 는 안쪽 칸(루틴 날짜)을 지우지 못해 복원이 덮어쓰지 못한다
+        const w={...Object.fromEntries(ch.map(k=>[k,m[k]])),lastUpdated:new Date().toISOString()};
+        if(ch.length){if(snap.exists)tx.update(ref,w);else tx.set(ref,w);}
+        return m;
+      });
+      // 기다리는 사이 로그아웃했거나(이 탭이나 다른 탭) 다른 계정으로 바뀌었으면 아무것도 쓰지 않는다
+      if(S.gen!==gen||S.uid!==user.uid)return;
+      // 기다리는 사이 복원했으면 받은 것을 얹지 않는다. 바로 다음 차례에 복원한 그대로 덮어쓴다
+      if(S.force&&!force){S.again=true;return;}
+      // 기다리는 사이 이 기기에서 바꾼 것은 받은 것 위에 다시 얹고 다음 차례에 올린다
+      const now=localSync(),out=Object.fromEntries(SYNC_KEYS.map(k=>[k,merge3(mine[k],now[k],merged[k])]));
+      const set={"bp-events":setEvents,"bp-todos":setTodos,"bp-routines":setRoutines,"bp-routine-items":v=>setRoutineItems(withWeekly(v)),"bp-todo-archive":setTodoArchive};
+      SYNC_KEYS.forEach(k=>{if(!eq(out[k],now[k])){sv(k,out[k]);if(set[k])set[k](out[k]);}});
+      S.mem=svBase(user.uid,merged)?null:{uid:user.uid,data:merged};
+      cloudOkRef.current=true;if(force)S.force=false;
+      if(SYNC_KEYS.some(k=>!eq(out[k],merged[k])))S.again=true;
+      setCloudSt("synced");
+    }catch(e){console.error("Cloud sync:",e);if(S.gen===gen)setCloudSt(dirty||!cloudOkRef.current?"error":"synced");}
+    // 로그아웃으로 버린 동기화는 다음 세션의 상태를 건드리지 않는다
+    finally{if(S.gen===gen){S.busy=false;if(S.again){S.again=false;queueSync();}}}
+  },[user,queueSync]);
+  useEffect(()=>{syncRef.current.run=syncCloud;},[syncCloud]);
+
+  // ─── Init: 이 기기 데이터를 먼저 읽고, 로그인했으면 클라우드와 맞춘다 ───
   useEffect(()=>{
     if(authLoading) return; // Wait for auth to resolve
     requestNotifPermission();
-    
-    if(user && fbDb){
-      // Logged in → load from cloud
-      setCloudSt("syncing");
-      cloudLoad(user.uid).then(cloud=>{
-        if(cloud && Object.keys(cloud).length>1){
-          // Cloud has data → load it
-          const ce=cloud['bp-events']||[],ct=cloud['bp-todos']||[],cm=cloud['bp-memos']||[],cc=cloud['bp-contacts']||[],cr=cloud['bp-routines']||{},ci=withWeekly(cloud['bp-routine-items']||DEFAULT_ROUTINES),ca=cloud['bp-memo-archive']||[],cta=cloud['bp-todo-archive']||[];
-          setEvents(ce);sv('bp-events',ce);
-          setTodos(ct);sv('bp-todos',ct);
-          sv('bp-memos',cm);
-          sv('bp-contacts',cc);
-          setRoutines(cr);sv('bp-routines',cr);
-          sv('bp-memo-archive',ca);
-          setTodoArchive(cta);sv('bp-todo-archive',cta);
-          setRoutineItems(ci);sv('bp-routine-items',ci);
-          cloudOkRef.current=true;
-          if(ci!==cloud['bp-routine-items'])cloudSaveAll(user.uid,{'bp-routine-items':ci}).catch(()=>{}); // persist weekly-routine migration
-          setCloudSt("synced");
-          setLoading(false);
-          
-        } else if(cloud===null){
-          // No cloud doc at all → truly first login, upload local data
-          const e=ld('bp-events',[]),t=ld('bp-todos',[]),m=ld('bp-memos',[]),c=ld('bp-contacts',[]),rr=ld('bp-routines',{}),ri=withWeekly(ld('bp-routine-items',DEFAULT_ROUTINES)),ma=ld('bp-memo-archive',[]),ta=ld('bp-todo-archive',[]);
-          setEvents(e);setTodos(t);setRoutines(rr);setRoutineItems(ri);setTodoArchive(ta);setLoading(false);
-          // Only upload if there's actual data
-          if(e.length||t.length||m.length||c.length){
-            cloudSaveAll(user.uid,{'bp-events':e.filter(ev=>ev.source!=='dooray'),'bp-todos':t,'bp-memos':m,'bp-contacts':c,'bp-routines':rr,'bp-routine-items':ri,'bp-memo-archive':ma,'bp-todo-archive':ta});
-          }
-          cloudOkRef.current=true;
-          setCloudSt("synced");
-          
-        } else {
-          // Cloud doc exists but might be empty → still load, allow writes
-          const ce=cloud['bp-events']||[],ct=cloud['bp-todos']||[],cm=cloud['bp-memos']||[],cc=cloud['bp-contacts']||[],cr=cloud['bp-routines']||{},ci=withWeekly(cloud['bp-routine-items']||DEFAULT_ROUTINES),ca=cloud['bp-memo-archive']||[],cta=cloud['bp-todo-archive']||[];
-          setEvents(ce);sv('bp-events',ce);setTodos(ct);sv('bp-todos',ct);sv('bp-memos',cm);sv('bp-contacts',cc);setRoutines(cr);sv('bp-routines',cr);setRoutineItems(ci);sv('bp-routine-items',ci);sv('bp-memo-archive',ca);setTodoArchive(cta);sv('bp-todo-archive',cta);
-          cloudOkRef.current=true;
-          setCloudSt("synced");setLoading(false);
-        }
-      }).catch((err)=>{
-        console.error("Cloud load failed:",err);
-        // Cloud error → load local BUT DO NOT allow cloud writes (prevent overwrite!)
-        const e=ld('bp-events',[]),t=ld('bp-todos',[]),m=ld('bp-memos',[]),c=ld('bp-contacts',[]),rr2=ld('bp-routines',{}),ri2=withWeekly(ld('bp-routine-items',DEFAULT_ROUTINES)),ma2=ld('bp-memo-archive',[]),ta2=ld('bp-todo-archive',[]);
-        setEvents(e);setTodos(t);setRoutines(rr2);setRoutineItems(ri2);setTodoArchive(ta2);setLoading(false);
-        cloudOkRef.current=false; // SAFETY: do NOT write to cloud
-        setCloudSt("error");
-        
-      });
-    } else {
-      // Not logged in → local only
-      const e=ld('bp-events',[]),t=ld('bp-todos',[]),m=ld('bp-memos',[]),c=ld('bp-contacts',[]),rr3=ld('bp-routines',{}),ri3=withWeekly(ld('bp-routine-items',DEFAULT_ROUTINES)),ma3=ld('bp-memo-archive',[]),ta3=ld('bp-todo-archive',[]);
-      setEvents(e);setTodos(t);setRoutines(rr3);setRoutineItems(ri3);setTodoArchive(ta3);setLoading(false);
-      
-    }
+    setEvents(ld('bp-events',[]));setTodos(ld('bp-todos',[]));setRoutines(ld('bp-routines',{}));setRoutineItems(withWeekly(ld('bp-routine-items',DEFAULT_ROUTINES)));setTodoArchive(ld('bp-todo-archive',[]));
+    const S=syncRef.current;S.uid=user?user.uid:null;
+    if(!user||!fbDb){setLoading(false);return;}
+    // 이 기기 데이터가 다 지워졌는데 기준점이 남아 있으면 버린다 (예전 버전 탭에서 로그아웃, 로그아웃과 겹친 다른 탭의 동기화).
+    // 남겨 두면 다음 저장이 '이 기기에서 전부 지움'으로 보고 클라우드를 비운다
+    if(SYNC_KEYS.every(k=>localStorage.getItem(k)===null)){localStorage.removeItem("bp-sync-base");S.mem=null;}
+    setCloudSt("syncing");
+    // 오프라인이면 transaction 이 실패하기까지 오래 걸릴 수 있어 8초 뒤에는 이 기기 데이터로 먼저 연다 (동기화는 뒤에서 마저 한다)
+    Promise.race([syncCloud(),new Promise(r=>setTimeout(r,8000))]).then(()=>setLoading(false));
   },[user,authLoading]);
 
-  // ─── Cloud: sync on window focus (cross-device) ───
+  // ─── Cloud: 30초마다, 그리고 화면으로 돌아올 때 다른 기기 변경을 받아 온다 ───
+  // (예전 effect 는 설치될 때 cloudOkRef 가 아직 false 라서 한 번도 돌지 않았다)
+  // 화면을 떠날 때 저장 대기 중인 변경이 있으면 기다리지 않고 바로 올린다 (휴대폰이 앱을 멈추기 전에)
   useEffect(()=>{
-    if(!user||!fbDb||!cloudOkRef.current) return;
-    const handler=async()=>{
-      setCloudSt("syncing");
-      const cloud=await cloudLoad(user.uid);
-      if(cloud){
-        if(cloud['bp-events']){const d=cloud['bp-events'];setEvents(d);sv('bp-events',d);}
-        if(cloud['bp-todos']){const d=cloud['bp-todos'];setTodos(d);sv('bp-todos',d);}
-        if(cloud['bp-memos']){const d=cloud['bp-memos'];sv('bp-memos',d);}
-        if(cloud['bp-contacts']){const d=cloud['bp-contacts'];sv('bp-contacts',d);}
-        if(cloud['bp-routines']){const d=cloud['bp-routines'];setRoutines(d);sv('bp-routines',d);}
-        if(cloud['bp-memo-archive']){const d=cloud['bp-memo-archive'];sv('bp-memo-archive',d);}
-        if(cloud['bp-todo-archive']){const d=cloud['bp-todo-archive'];setTodoArchive(d);sv('bp-todo-archive',d);}
-        if(cloud['bp-routine-items']){const d=cloud['bp-routine-items'];setRoutineItems(d);sv('bp-routine-items',d);}
-        
-      }
-      setCloudSt("synced");
-    };
-    window.addEventListener('focus',handler);
-    // Also sync every 30s
-    const t=setInterval(handler,30000);
-    return()=>{window.removeEventListener('focus',handler);clearInterval(t);};
+    if(!user||!fbDb)return;
+    const S=syncRef.current;
+    const pull=()=>{if(!document.hidden&&Date.now()-S.at>2000)S.run();};
+    const vis=()=>{if(!document.hidden)pull();else if(S.pending)S.run();};
+    const t=setInterval(pull,30000);
+    window.addEventListener("focus",pull);document.addEventListener("visibilitychange",vis);
+    return()=>{clearInterval(t);window.removeEventListener("focus",pull);document.removeEventListener("visibilitychange",vis);};
   },[user]);
 
   // ─── Local storage sync (8s, 그리고 화면으로 돌아올 때) ───
@@ -1370,8 +1421,14 @@ function BizPlanner(){
   // 새로고침은 쓰지 않는다 (로그인 상태에서 1.5초 저장 대기 중인 변경을 잃을 수 있다)
   useEffect(()=>{const tick=()=>{TODAY=fmt(new Date());const e=ld("bp-events",[]),t2=ld("bp-todos",[]),ta=ld("bp-todo-archive",[]);setEvents(e);setTodos(t2);setTodoArchive(ta);};
     const vis=()=>{if(!document.hidden)tick();};
-    const t=setInterval(tick,8000);document.addEventListener("visibilitychange",vis);
-    return()=>{clearInterval(t);document.removeEventListener("visibilitychange",vis);};},[]);
+    // 같은 기기의 다른 탭이 저장하면 바로 다시 읽는다. 8초를 기다리면 그사이 이 탭의 옛 목록으로 저장해 다른 탭의 변경을 지운다
+    // 동기화 칸이 지워졌으면 다른 탭에서 로그아웃한 것이다 (칸을 지우는 것은 로그아웃뿐). 이 탭의 로그인 상태가 바뀌기 전에 끝난 동기화가
+    // 지운 데이터와 기준점을 다시 쓰지 않게 이 탭의 동기화도 바로 끊는다
+    const other=e=>{if(e.key!==null&&!SYNC_KEYS.includes(e.key))return;
+      if(e.newValue===null){const S=syncRef.current;S.uid=null;S.gen++;S.busy=S.force=S.again=S.pending=false;S.mem=null;clearTimeout(S.timer);}
+      tick();setRoutines(ld("bp-routines",{}));setRoutineItems(withWeekly(ld("bp-routine-items",DEFAULT_ROUTINES)));};
+    const t=setInterval(tick,8000);document.addEventListener("visibilitychange",vis);window.addEventListener("storage",other);
+    return()=>{clearInterval(t);document.removeEventListener("visibilitychange",vis);window.removeEventListener("storage",other);};},[]);
 
   // ─── Auto Google Drive Backup (daily) ───
   useEffect(()=>{
@@ -1402,24 +1459,8 @@ function BizPlanner(){
 
   useEffect(()=>{const h=e=>{if(e.key==="Escape"){if(shareItem)setShareItem(null);else if(dupPair)setDupPair(null);else if(showSettings)setShowSettings(false);else if(showEF){setShowEF(false);setEditEv(null);}else if(showTF){setShowTF(false);setEditTd(null);}else if(globalSearch){setGlobalSearch(false);setSearch("");}}}; document.addEventListener("keydown",h);return()=>document.removeEventListener("keydown",h);},[shareItem,dupPair,showSettings,showEF,showTF,globalSearch]);
 
-  const persist=useCallback((k,d,s)=>{
-    s(d);sv(k,d);
-    // Debounced cloud save - ONLY if cloud was successfully loaded
-    if(user&&fbDb&&cloudOkRef.current){
-      clearTimeout(window._cloudSaveTimeout);
-      window._cloudSaveTimeout=setTimeout(()=>{
-        setCloudSt("syncing");
-        cloudSaveAll(user.uid,{
-          'bp-events':ld('bp-events',[]).filter(e=>e.source!=='dooray'),
-          'bp-todos':ld('bp-todos',[]),'bp-memos':ld('bp-memos',[]),'bp-contacts':ld('bp-contacts',[]),
-          'bp-routines':ld('bp-routines',{}),
-          'bp-routine-items':ld('bp-routine-items',DEFAULT_ROUTINES),
-          'bp-memo-archive':ld('bp-memo-archive',[]),
-          'bp-todo-archive':ld('bp-todo-archive',[])
-        }).then(()=>setCloudSt("synced")).catch(()=>setCloudSt("error"));
-      },1500);
-    }
-  },[user]);
+  // 이 기기에 바로 저장하고, 클라우드에는 1.5초 모아서 병합해 올린다 (syncCloud)
+  const persist=useCallback((k,d,s)=>{s(d);sv(k,d);queueSync();},[queueSync]);
 
   // ─── Check/uncheck event ───
   const toggleCheck=useCallback((evId)=>{
@@ -1437,23 +1478,17 @@ function BizPlanner(){
       dayData[routineId]=!dayData[routineId];
       const next={...prev,[date]:dayData};
       sv("bp-routines",next);
-      // Cloud save - only if cloud loaded OK
-      if(user&&fbDb&&cloudOkRef.current){
-        clearTimeout(window._routineSaveTimeout);
-        window._routineSaveTimeout=setTimeout(()=>{
-          cloudSaveAll(user.uid,{'bp-routines':next}).catch(()=>{});
-        },1000);
-      }
       return next;
     });
-  },[user]);
+    queueSync();
+  },[queueSync]);
 
   // ─── Update routine items (add/edit/delete/reorder) ───
   const updateRoutineItems=useCallback((next)=>{
     setRoutineItems(next);
     sv("bp-routine-items",next);
-    if(user&&fbDb&&cloudOkRef.current){clearTimeout(window._riSaveTimeout);window._riSaveTimeout=setTimeout(()=>{cloudSaveAll(user.uid,{'bp-routine-items':next}).catch(()=>{});},1000);}
-  },[user]);
+    queueSync();
+  },[queueSync]);
 
   const shareUrl=async(url,title)=>{
     if(navigator.share){try{await navigator.share({title,url});return;}catch{}}
@@ -1577,10 +1612,8 @@ function BizPlanner(){
     const ta=d['bp-todo-archive']||[];
     sv("bp-events",ev);sv("bp-todos",td);sv("bp-memos",mm);sv("bp-contacts",cc);sv("bp-routines",rt);sv("bp-routine-items",ri);sv("bp-memo-archive",ma);sv("bp-todo-archive",ta);
     setEvents(ev);setTodos(td);setRoutines(rt);setRoutineItems(ri);setTodoArchive(ta);
-    // Sync to cloud
-    if(user&&fbDb&&cloudOkRef.current){
-      cloudSaveAll(user.uid,{'bp-events':ev.filter(e=>e.source!=='dooray'),'bp-todos':td,'bp-memos':mm,'bp-contacts':cc,'bp-routines':rt,'bp-routine-items':ri,'bp-memo-archive':ma,'bp-todo-archive':ta}).catch(()=>{});
-    }
+    // 복원은 병합하지 않고 클라우드도 백업 그대로 덮어쓴다
+    if(user){syncRef.current.force=true;syncRef.current.run();}
     setShowSettings(false);
   };
 
