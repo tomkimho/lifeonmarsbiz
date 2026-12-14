@@ -198,12 +198,15 @@ const uid = () => Date.now().toString(36)+Math.random().toString(36).substr(2,9)
 const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const pD = s => { const[y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
 const dBtw = (a,b) => Math.floor((pD(b)-pD(a))/864e5);
-const TODAY = fmt(new Date());
+// 앱을 연 채로 자정을 넘기면 8초 다시 읽기와 화면 복귀 때 새 날짜로 바꾼다 (BizPlanner 의 Local storage sync)
+let TODAY = fmt(new Date());
 // ─── 할 일: 경과 기간 묶음, 중복 의심 ───
 // 만든 날부터 지난 날수로 묶는다. 1개월은 30일로 센다. 만든 날이 없는 옛 항목은 0일로 본다.
 const AGE_G=[[0,"1주 미만"],[7,"1주 이상"],[14,"2주 이상"],[21,"3주 이상"],[30,"1개월 이상"]];
 const ageOf=t=>t.createdDate?Math.max(0,dBtw(t.createdDate,TODAY)):0;
 const ageGroup=d=>AGE_G.reduce((g,[n],i)=>d>=n?i:g,0);
+// 오늘 끝낼 일: 할일 탭에서 고른 날을 todayDate 에 적는다 (빼면 null). 오늘 탭에는 아직 못 끝낸 것(지난날 고르고 못 끝낸 것 포함)과 오늘 끝낸 것이 나온다.
+const isPicked=t=>!!t.todayDate&&(!t.completed||t.completedDate===TODAY);
 const PRI_RANK={high:0,medium:1,low:2};
 // 제목 비교 단위: 한글은 한 글자씩, 영문·그리스 문자·숫자는 한 단어씩 끊는다 (긴 영단어 하나가 같다고 비슷하다고 보지 않도록).
 // 그리스 문자를 지우면 IL-1α 와 IL-1β 가 같은 제목이 된다. NFC 로 먼저 맞춰 macOS 에서 붙여 넣은 풀어쓴 한글(NFD)도 같은 글자로 센다.
@@ -235,12 +238,13 @@ function findDups(list){
 // 정리 제안. a: 먼저 만든 항목, b: 나중 항목.
 // 제목이 같고 b 에 더 적힌 것(새 메모, 다른 마감일, 더 높은 우선순위)이 없으면 b 삭제, 아니면 합치기.
 const dupAdvice=(a,b)=>{const bn=(b.notes||"").trim();
-  const more=(bn&&!(a.notes||"").includes(bn))||(b.dueDate&&b.dueDate!==a.dueDate)||(PRI_RANK[b.priority]??1)<(PRI_RANK[a.priority]??1);
+  const more=(bn&&!(a.notes||"").includes(bn))||(b.dueDate&&b.dueDate!==a.dueDate)||(PRI_RANK[b.priority]??1)<(PRI_RANK[a.priority]??1)||(!!b.todayDate&&!a.todayDate);
   return normT(a.title)===normT(b.title)&&!more?"del":"merge";};
 console.assert([0,6,7,13,14,20,21,29,30,400].map(ageGroup).join()==="0,0,1,1,2,2,3,3,4,4","ageGroup");
 console.assert((()=>{const T=(id,title,x)=>({id,title,completed:false,...x});
   const d=findDups([T("a","원광대 강의 준비"),T("b","원광대 강의"),T("c","메일 회신"),T("d","메일 확인"),T("e","주간회의",{srcEv:"1"}),T("f","주간 회의",{srcEv:"2"}),T("g","보고서 제출",{notDup:["h"]}),T("h","보고서 제출"),T("i","보고서 제출",{completed:true}),T("j","!!!"),T("k","PubMed 검색"),T("l","PubMed 정리"),T("m","CRO"),T("n","microscope 구매")]);
-  return Object.keys(d).sort().join()==="a,b"&&normT("IL-1α ELISA")!==normT("IL-1β ELISA")&&normT("보고서 작성".normalize("NFD"))==="보 고 서 작 성"&&dupAdvice({title:"A"},{title:"a "})==="del"&&dupAdvice({title:"A"},{title:"A",dueDate:"2026-12-31"})==="merge"&&dupAdvice({title:"A",priority:"low"},{title:"A",priority:"high"})==="merge";})(),"findDups");
+  return Object.keys(d).sort().join()==="a,b"&&normT("IL-1α ELISA")!==normT("IL-1β ELISA")&&normT("보고서 작성".normalize("NFD"))==="보 고 서 작 성"&&dupAdvice({title:"A"},{title:"a "})==="del"&&dupAdvice({title:"A"},{title:"A",dueDate:"2026-12-31"})==="merge"&&dupAdvice({title:"A",priority:"low"},{title:"A",priority:"high"})==="merge"&&dupAdvice({title:"A"},{title:"A",todayDate:"2026-12-14"})==="merge"&&dupAdvice({title:"A",todayDate:"2026-12-14"},{title:"A"})==="del";})(),"findDups");
+console.assert([{todayDate:"2000-01-01"},{todayDate:null},{},{todayDate:TODAY,completed:true,completedDate:TODAY},{todayDate:TODAY,completed:true,completedDate:"2000-01-01"}].map(isPicked).join()==="true,false,false,true,false","isPicked");
 
 // ─── Storage ───
 function ld(k,fb){try{const r=localStorage.getItem(k);return r?JSON.parse(r):fb;}catch{return fb;}}
@@ -886,13 +890,13 @@ function DupDialog({a,b,onMerge,onDelete,onNotDup,onClose}){
   // 띄어쓰기나 기호만 다른 제목은 "거의 같다"고 쓴다 (화면의 두 제목이 실제로 다르므로)
   const same=sameRaw?"같":"거의 같";
   const why=advice==="del"?`제목이 ${same}고 나중 항목에 더 적힌 내용이 없습니다.`
-    :normT(a.title)===normT(b.title)?`제목은 ${same}지만 나중 항목에 메모, 마감일, 우선순위 중 다른 내용이 있습니다.`
+    :normT(a.title)===normT(b.title)?`제목은 ${same}지만 나중 항목에 메모, 마감일, 우선순위, 오늘 끝낼 일 중 다른 내용이 있습니다.`
     :"제목이 비슷합니다. 같은 일이면 합치고, 다른 일이면 중복 아님을 누르세요.";
   // 정보 줄은 가운뎃점 뒤에서만 줄을 바꾼다 (항목 안 공백과 점 앞 공백은 줄바꿈 없는 공백)
   const item=(t,label,hint)=><section className="dd-item">
     <p className="dd-lbl">{label}</p>
     <p className="dd-t">{t.title}</p>
-    <p className="dd-m">{[t.createdDate&&`${mdOf(t.createdDate)} 만듦`,`경과 ${ageOf(t)}일`,t.dueDate&&`마감 ${mdOf(t.dueDate)}`,`우선순위 ${(PRI[t.priority]||PRI.medium).label}`,t.category,t.srcEv&&"일정에서 추가"].filter(Boolean).map(x=>x.replace(/ /g," ")).join(" · ")}</p>
+    <p className="dd-m">{[t.createdDate&&`${mdOf(t.createdDate)} 만듦`,`경과 ${ageOf(t)}일`,t.dueDate&&`마감 ${mdOf(t.dueDate)}`,`우선순위 ${(PRI[t.priority]||PRI.medium).label}`,t.category,t.srcEv&&"일정에서 추가",t.todayDate&&"오늘 끝낼 일"].filter(Boolean).map(x=>x.replace(/ /g," ")).join(" · ")}</p>
     {t.notes&&<p className="dd-n">{t.notes}</p>}
     <button className={hint?"dd-btn dd-pri":"dd-btn"} onClick={()=>setDel(t)}>{label} 삭제</button>
   </section>;
@@ -1155,6 +1159,7 @@ function BizPlanner(){
   const[editEv,setEditEv]=useState(null);const[editTd,setEditTd]=useState(null);
   const[shareItem,setShareItem]=useState(null);const[showSettings,setShowSettings]=useState(false);
   const cloudOkRef=useRef(false); // SAFETY: only allow cloud writes after successful cloud load
+  const tapAt=useRef(0); // 오늘 탭 완료와 빼기의 두 번 탭 막기
   const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
   const[todoSort,setTodoSort]=useState("priority");const[globalSearch,setGlobalSearch]=useState(false);
   const[dEvents,setDEvents]=useState(()=>ld("bp-dooray-events",[]));
@@ -1360,8 +1365,13 @@ function BizPlanner(){
     return()=>{window.removeEventListener('focus',handler);clearInterval(t);};
   },[user]);
 
-  // ─── Local storage sync (8s) ───
-  useEffect(()=>{const t=setInterval(()=>{const e=ld("bp-events",[]),t2=ld("bp-todos",[]),m=ld("bp-memos",[]),c=ld("bp-contacts",[]),ma=ld("bp-memo-archive",[]),ta=ld("bp-todo-archive",[]);setEvents(e);setTodos(t2);setTodoArchive(ta);},8000);return()=>clearInterval(t);},[]);
+  // ─── Local storage sync (8s, 그리고 화면으로 돌아올 때) ───
+  // 자정이 지났으면 TODAY 를 새 날짜로 바꾼다. 아래 setTodos 로 다시 그려지면서 오늘 탭 날짜, 루틴, 달력이 새 날짜를 쓴다.
+  // 새로고침은 쓰지 않는다 (로그인 상태에서 1.5초 저장 대기 중인 변경을 잃을 수 있다)
+  useEffect(()=>{const tick=()=>{TODAY=fmt(new Date());const e=ld("bp-events",[]),t2=ld("bp-todos",[]),ta=ld("bp-todo-archive",[]);setEvents(e);setTodos(t2);setTodoArchive(ta);};
+    const vis=()=>{if(!document.hidden)tick();};
+    const t=setInterval(tick,8000);document.addEventListener("visibilitychange",vis);
+    return()=>{clearInterval(t);document.removeEventListener("visibilitychange",vis);};},[]);
 
   // ─── Auto Google Drive Backup (daily) ───
   useEffect(()=>{
@@ -1525,7 +1535,10 @@ function BizPlanner(){
     persist("bp-todos",[...todos.filter(x=>x.id!==id),t],setTodos);
     persist("bp-todo-archive",todoArchive.filter(x=>x.id!==id),setTodoArchive);};
   const delArchivedTd=id=>{persist("bp-todo-archive",todoArchive.filter(x=>x.id!==id),setTodoArchive);};
-  const togTd=id=>{persist("bp-todos",todos.map(t=>t.id===id?{...t,completed:!t.completed,completedDate:!t.completed?TODAY:null}:t),setTodos);};
+  // 지난날 끝낸 일을 되돌리면 그때 고른 "오늘" 표시도 지운다 (같은 날 실수로 누른 완료를 되돌리면 그대로 둔다)
+  const togTd=id=>{persist("bp-todos",todos.map(t=>t.id===id?{...t,completed:!t.completed,completedDate:!t.completed?TODAY:null,...(t.completed&&t.todayDate&&t.completedDate!==TODAY?{todayDate:null}:{})}:t),setTodos);};
+  // 오늘 끝낼 일로 고르기와 빼기. 빼면 undefined 가 아니라 null (Firestore 는 undefined 값을 거부한다)
+  const pickTd=(id,on)=>{persist("bp-todos",todos.map(t=>t.id===id?{...t,todayDate:on?TODAY:null}:t),setTodos);};
   // ─── 중복 의심 정리 ───
   // [먼저 만든 항목, 나중 항목] 순서로. 만든 날이 같으면 목록에서 앞에 있는 쪽이 먼저다. 만든 날이 없으면 ageOf 처럼 0일, 곧 나중으로 본다.
   const byAge=(x,y)=>{const cx=x.createdDate||"9",cy=y.createdDate||"9";return cx<cy||(cx===cy&&todos.indexOf(x)<todos.indexOf(y))?[x,y]:[y,x];};
@@ -1542,7 +1555,9 @@ function BizPlanner(){
       // 메모는 이어 붙이되 한쪽이 다른 쪽에 들어 있으면 긴 쪽만 남긴다. 새 이름에 들어 있지 않은 옛 제목은 "합친 항목"으로 남긴다
       notes:[an.includes(bn)?an:bn.includes(an)?bn:an+"\n"+bn,...[...new Set([a.title,b.title])].filter(x=>!(" "+normT(title)+" ").includes(" "+normT(x)+" ")).map(x=>`합친 항목: ${x}`)].filter(Boolean).join("\n"),
       notDup:[...new Set([...(a.notDup||[]),...(b.notDup||[])])].filter(id=>id!==a.id&&id!==b.id),
-      ...(!a.srcEv&&b.srcEv?{srcEv:b.srcEv}:{})};
+      ...(!a.srcEv&&b.srcEv?{srcEv:b.srcEv}:{}),
+      // 한쪽이라도 오늘 끝낼 일로 골랐으면 합친 항목도 오늘 목록에 남긴다. 둘 다 골랐으면 늦은 날짜를 쓴다
+      ...(a.todayDate||b.todayDate?{todayDate:[a.todayDate,b.todayDate].filter(Boolean).sort().pop()}:{})};
     persist("bp-todos",todos.filter(t=>t.id!==b.id).map(t=>t.id===a.id?merged:t),setTodos);
     setDupPair(null);setToast(`합쳤습니다: ${title}`);
   };
@@ -1612,6 +1627,9 @@ function BizPlanner(){
   const tdAge=AGE_G.map(([,l],i)=>({l,items:tdAct.filter(t=>ageGroup(ageOf(t))===i)}));
   const tdGroups=[...tdAge,{l:"완료",items:fTodos.filter(t=>t.completed)}].filter(g=>g.items.length);
   const dupN=tdAct.filter(t=>dups[t.id]).length;
+  // 오늘 탭: 안 끝낸 일이 위, 그 안에서는 중요도와 마감일 순
+  const tdToday=todos.filter(isPicked).sort((x,y)=>(x.completed?1:0)-(y.completed?1:0)||(PRI_RANK[x.priority]??1)-(PRI_RANK[y.priority]??1)||(x.dueDate||"9").localeCompare(y.dueDate||"9"));
+  const todayLeft=tdToday.filter(t=>!t.completed).length;
 
   const gResults=search&&globalSearch?{
     events:evAll.filter(e=>e.title?.toLowerCase().includes(search.toLowerCase())||e.location?.toLowerCase().includes(search.toLowerCase())),
@@ -1621,7 +1639,7 @@ function BizPlanner(){
 
   const todayRoutineItems=routineItems.filter(r=>routineActive(r,TODAY));
   const routineDone=todayRoutineItems.filter(r=>(routines[TODAY]||{})[r.id]).length;
-  const tabItems=[{k:"routine",i:"🔥",l:"루틴",badge:routineDone<todayRoutineItems.length?todayRoutineItems.length-routineDone:0},{k:"schedule",i:"📅",l:"일정"},{k:"todo",i:"✅",l:"할일",badge:activeTd},{k:"pubmed",i:"🔬",l:"PubMed"}];
+  const tabItems=[{k:"routine",i:"🔥",l:"루틴",badge:routineDone<todayRoutineItems.length?todayRoutineItems.length-routineDone:0},{k:"schedule",i:"📅",l:"일정"},{k:"todo",i:"✅",l:"할일",badge:activeTd},{k:"today",l:"오늘",badge:todayLeft},{k:"pubmed",i:"🔬",l:"PubMed"}];
 
   if(authLoading)return(<div style={{display:"flex",justifyContent:"center",alignItems:"center",height:"100vh",background:"#F6F3EA"}}>
     <div style={{textAlign:"center"}}><div style={{color:"#625E54",fontSize:21}}>인증 확인 중...</div></div></div>);
@@ -1799,7 +1817,7 @@ function BizPlanner(){
                 <div style={{display:"flex",alignItems:"center",gap:8}}>
                   <button onClick={()=>togTd(td.id)} style={{width:20,height:20,borderRadius:0,border:`2px solid ${td.completed?"#2E6A4A":"#BDB7A8"}`,background:td.completed?"#2E6A4A":"#FBFAF5",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:18,flexShrink:0}}>{td.completed&&"✓"}</button>
                   <div style={{flex:1,cursor:"pointer",minWidth:0}} onClick={()=>{setEditTd(td);setShowTF(true);}}>
-                    <div style={{fontSize:21,fontWeight:600,color:td.completed?"#8C877A":"#15140F",textDecoration:td.completed?"line-through":"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",wordBreak:"keep-all"}}>{td.title}</div>
+                    <div style={{fontSize:21,fontWeight:600,color:td.completed?"#8C877A":"#15140F",textDecoration:td.completed?"line-through":"none",overflow:"hidden",display:"-webkit-box",WebkitLineClamp:"2",WebkitBoxOrient:"vertical",wordBreak:"keep-all",overflowWrap:"anywhere"}}>{td.title}</div>
                     <div style={{display:"flex",gap:4,marginTop:2,flexWrap:"wrap",alignItems:"center"}}>
                       <span style={{fontSize:18,background:p.bg,color:p.text,borderRadius:0,padding:"0px 4px",fontWeight:600}}>{p.label}</span>
                       <span style={{fontSize:18,color:"#625E54"}}>{td.category}</span>
@@ -1810,6 +1828,7 @@ function BizPlanner(){
                     </div>
                   </div>
                   {td.completed&&<button onClick={e=>{e.stopPropagation();archiveTd(td.id);}} title="보관함으로 이동" style={{border:"none",background:"#E8EFE6",borderRadius:0,padding:"4px 8px",cursor:"pointer",fontSize:18,flexShrink:0,color:"#2E6A4A",fontWeight:700}}>보관</button>}
+                  {!td.completed&&<button className="td-pick" aria-pressed={!!td.todayDate} aria-label={`${td.title}: 오늘 끝낼 일`} onClick={e=>{e.stopPropagation();pickTd(td.id,!td.todayDate);}}>오늘</button>}
                   <button onClick={e=>{e.stopPropagation();setShareItem({title:td.title,content:`[할일] ${td.title}\n우선순위: ${p.label}\n카테고리: ${td.category}${td.dueDate?`\n마감: ${td.dueDate}`:""}${td.notes?`\n메모: ${td.notes}`:""}`});}} style={{border:"none",background:"#F1EDE1",borderRadius:0,padding:"4px 8px",cursor:"pointer",fontSize:18,flexShrink:0,color:"#625E54"}}>공유</button>
                 </div>
                 {(dups[td.id]||[]).map(d=>{const[o,n]=byAge(td,d.t);const adv=dupAdvice(o,n);return(
@@ -1835,6 +1854,35 @@ function BizPlanner(){
           </div>}
           </>}
         </>}
+
+        {/* ═══ TODAY ═══ 할일 탭에서 고른 오늘 끝낼 일. 모양은 일정 탭(.sb 장부)과 같다 */}
+        {tab==="today"&&(()=>{const d=pD(TODAY),doneN=tdToday.length-todayLeft;
+          // 완료하거나 빼면 줄이 바로 움직여서, 빠른 두 번 탭의 두 번째가 다음 줄을 누른다. 0.4초 안의 두 번째 입력은 버린다
+          const once=f=>{const n=Date.now();if(n-tapAt.current<400)return;tapAt.current=n;f();};
+          return <div className="sb tt">
+          <div className="sb-head">
+            <p className="sb-kick">오늘 끝낼 일</p>
+            <h2>{d.getMonth()+1}월 {d.getDate()}일 <span>{DAYS_KR[d.getDay()]}요일</span> <small>{tdToday.length}건{doneN>0?` · 완료 ${doneN}`:""}</small></h2>
+          </div>
+          {tdToday.length===0?<div className="sb-empty">
+            <p>아직 고른 일이 없습니다. 할일 탭에서 항목의 "오늘" 버튼을 누르면 여기에 모입니다.</p>
+            <button onClick={()=>{setTab("todo");setTodoView("active");setTodoFilt("all");window.scrollTo(0,0);}}>할일에서 고르기</button>
+          </div>
+          :<ol className="tt-list" aria-label="오늘 끝낼 일">
+            {tdToday.map(td=>{const p=PRI[td.priority]||PRI.medium,open=!td.completed;
+              // 정보 줄: [글, 강조] 묶음. 마감이 지났거나 오늘이면, 지난날 고르고 못 끝냈으면 주홍으로
+              const meta=[[`우선순위 ${p.label}`],[td.category],td.dueDate&&(open&&td.dueDate<TODAY?[`마감 ${dBtw(td.dueDate,TODAY)}일 지남`,1]:open&&td.dueDate===TODAY?["오늘 마감",1]:[`마감 ${mdOf(td.dueDate)}`]),open&&td.todayDate<TODAY&&[`${mdOf(td.todayDate)}에 고름`,1]].filter(x=>x&&x[0]);
+              return <li key={td.id} className={open?"tt-row":"tt-row done"}>
+                <button className="sb-ck" aria-pressed={!open} aria-label={`${td.title} 완료`} onClick={()=>once(()=>togTd(td.id))}/>
+                {/* 일정 장부처럼 본문 어디를 눌러도 수정 창. 제목 버튼은 키보드로 들어오는 자리 */}
+                <div className="tt-body" onClick={()=>{setEditTd(td);setShowTF(true);}}>
+                  <button className="sb-title">{td.title}</button>
+                  <p className="sb-meta">{meta.map(([s,a],i)=><React.Fragment key={i}>{i>0&&" · "}{a?<b className="tt-a">{s}</b>:s}</React.Fragment>)}</p>
+                </div>
+                <button className="tt-out" aria-label={`${td.title} 오늘 끝낼 일에서 빼기`} onClick={()=>once(()=>pickTd(td.id,false))}>빼기</button>
+              </li>;})}
+          </ol>}
+        </div>;})()}
 
         {/* ═══ PUBMED ═══ */}
         {tab==="pubmed"&&<PubMedTab onShare={shareUrl}/>}
@@ -1897,6 +1945,9 @@ function BizPlanner(){
         .td-dup span{min-width:0;overflow-wrap:anywhere}
         .td-dup-act{flex:1 1 auto;display:flex;align-items:center;gap:10px}
         .td-dup button{margin-left:auto;min-height:44px;padding:0 16px;border:1px solid #B5361F;border-radius:0;background:#FBFAF5;color:#B5361F;font-size:18px;font-weight:600;cursor:pointer}
+        /* 오늘 끝낼 일 고르기: 고르면 주홍으로 채운다 */
+        .td-pick{flex-shrink:0;min-height:44px;padding:0 12px;border:1px solid #625E54;border-radius:0;background:#FBFAF5;color:#15140F;font-size:18px;font-weight:600;cursor:pointer}
+        .td-pick[aria-pressed=true]{border-color:#15140F;background:#15140F;color:#FBFAF5}
         .dd-adv{margin:12px 0 0;font-size:21px;line-height:1.5;color:#15140F;word-break:keep-all}
         .dd-adv b{display:block;color:#B5361F}
         .dd-item{margin-top:16px;padding-top:12px;border-top:2px solid #15140F}
@@ -2064,6 +2115,15 @@ function BizPlanner(){
         .sb-ck-h{margin-top:16px;font-size:18px;font-weight:700;color:var(--sub)}
         .sb-empty{padding:24px 0;color:var(--sub)}
         .sb-empty button{display:block;min-height:44px;font-size:18px;color:var(--acc);text-align:left;text-decoration:underline;text-underline-offset:3px}
+        /* 오늘 탭: 한 줄은 완료 칸 | 제목과 정보 | 빼기 */
+        .tt{max-width:720px}
+        .tt-list{margin-top:12px;border-top:2px solid var(--ink)}
+        .tt-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+        .tt-row .sb-ck{flex:none;margin-top:2px}
+        .tt-body{flex:1;min-width:0;cursor:pointer}
+        .tt-row.done .sb-title{font-weight:600;color:var(--sub);text-decoration:line-through}
+        .tt-a{font-weight:700;color:var(--acc)}
+        .tt-out{flex:none;min-width:44px;min-height:44px;margin-top:-8px;padding:0;text-align:right;border:0;background:none;font:inherit;font-size:18px;font-weight:600;color:var(--sub);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
         .sb-next{margin-top:24px;padding:12px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
         .sb-next h3{font-size:18px;font-weight:700;color:var(--sub)}
         .sb-next li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;padding:6px 0}
