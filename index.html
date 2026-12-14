@@ -206,6 +206,23 @@ const simT=(a,b)=>{
   if(a.length<2||b.length<2)return a.join(" ")===b.join(" ")?1:0;
   const g=u=>{const m=new Map();for(let i=0;i<u.length-1;i++){const k=u[i]+" "+u[i+1];m.set(k,(m.get(k)||0)+1);}return m;};
   const A=g(a),B=g(b);let n=0;A.forEach((c,k)=>{n+=Math.min(c,B.get(k)||0);});return 2*n/(a.length+b.length-2);};
+// kw:start (test/keywords.test.js 가 이 구간을 읽는다)
+// 키워드별 보기: 따로 입력받지 않고 제목에서 뽑는다. 두 건 이상의 제목에 나오는 낱말이 키워드다.
+// 낱말은 한글 덩어리 또는 영문·숫자 덩어리(IL-1α 처럼 - 로 이은 것 포함), 두 글자 이상, 숫자만인 것은 뺀다.
+// 한글 키워드는 낱말의 앞부분과 맞으면 같은 것으로 본다 ("논문" 은 "논문을", "논문심사" 에 맞는다). 영문은 낱말 전체가 같아야 한다 ("ir" 이 "first" 에 맞지 않도록).
+// ponytail: 조사를 떼지 않고 앞부분 맞춤으로 대신한다. "수정" 이 "수정과" 같은 다른 말에도 맞는다. 틀린 묶음이 거슬리면 형태소 분석이나 직접 붙이는 태그로 바꾼다.
+const kwTok=s=>((s||"").normalize("NFC").match(/[0-9A-Za-zα-ωΑ-Ω]+(?:-[0-9A-Za-zα-ωΑ-Ω]+)*|[가-힣]+/g)||[]).filter(w=>w.length>=2&&!/^[\d-]+$/.test(w));
+const kwHit=(title,k)=>kwTok(title).some(w=>{w=w.toLowerCase();return w===k||(/^[가-힣]/.test(k)&&w.startsWith(k));});
+// [{k:맞춤용 소문자, l:처음 나온 표기, n:건수}] 를 건수가 많은 순으로 돌려준다.
+// ponytail: 낱말 수 × 할 일 수만큼 비교한다. 할 일이 수천 건이 되어 느려지면 낱말 색인으로 바꾼다.
+function todoKeywords(list){
+  const toks=list.map(t=>[...new Set(kwTok(t.title).map(w=>w.toLowerCase()))]),label=new Map();
+  list.forEach(t=>kwTok(t.title).forEach(w=>{const k=w.toLowerCase();if(!label.has(k))label.set(k,w);}));
+  const han=/^[가-힣]/;
+  return [...label].map(([k,l])=>({k,l,n:toks.filter(ws=>ws.some(w=>w===k||(han.test(k)&&w.startsWith(k)))).length}))
+    .filter(x=>x.n>=2).sort((a,b)=>b.n-a.n||a.k.localeCompare(b.k,"ko"));
+}
+// kw:end
 // 진행 중인 할 일끼리 비교해 {id:[{t:겹치는 항목, same:제목이 같음}]} 을 만든다.
 // 의심 기준: 제목이 같거나, 짧은 제목(3글자 이상)이 긴 제목 안에 그대로 들어 있거나, 이웃한 두 단위 묶음이 70% 이상 겹친다.
 // 일정에서 추가한 할 일끼리는 날짜만 다른 반복 일정이라 비교하지 않는다. "중복 아님"으로 고른 쌍도 뺀다.
@@ -1217,7 +1234,7 @@ function BizPlanner(){
   // 클라우드 동기화 상태 (syncCloud). gen 은 로그아웃할 때마다 바뀌어 그 전에 시작한 동기화의 결과를 버리게 한다. mem 은 기준점을 저장하지 못했을 때 쓰는 메모리 사본
   const syncRef=useRef({busy:false,again:false,force:false,pending:false,timer:0,at:0,uid:null,gen:0,mem:null,run:()=>{}});
   const tapAt=useRef(0); // 오늘 탭 완료와 빼기의 두 번 탭 막기
-  const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
+  const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoKw,setTodoKw]=useState("");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
   const[todoSort,setTodoSort]=useState("priority");const[globalSearch,setGlobalSearch]=useState(false);
   const[dEvents,setDEvents]=useState(()=>ld("bp-dooray-events",[]));
   const[schedView,setSchedView]=useState(()=>ld("bp-sched-view","cal"));
@@ -1640,7 +1657,11 @@ function BizPlanner(){
   const dayEvsChecked=dayEvs.filter(e=>checkedEvs.includes(e.id));
   const todoText=t=>[t.title,t.notes,t.category,t.priority,t.dueDate].filter(Boolean).join(" ").toLowerCase();
   const fTArch=todoArchive.filter(t=>{const q=(tArchQ||tabSearch).trim().toLowerCase();if(!q)return true;const x=todoText(t);return q.split(/\s+/).every(w=>x.includes(w));}).sort((a,b)=>(b.archivedAt||"").localeCompare(a.archivedAt||""));
-  const fTodos=todos.filter(t=>todoFilt==="active"?!t.completed:todoFilt==="completed"?t.completed:true)
+  // 키워드 건수는 지금 고른 상태(전체·진행중·완료) 안에서 센다. 고른 키워드가 목록에서 사라지면(완료, 삭제, 상태 바꿈) 고르지 않은 것으로 본다
+  const stTodos=useMemo(()=>todos.filter(t=>todoFilt==="active"?!t.completed:todoFilt==="completed"?t.completed:true),[todos,todoFilt]);
+  const todoKws=useMemo(()=>todoKeywords(stTodos),[stTodos]);
+  const kwOn=todoKws.some(x=>x.k===todoKw)?todoKw:"";
+  const fTodos=stTodos.filter(t=>!kwOn||kwHit(t.title,kwOn))
     .filter(t=>!tabSearch||t.title.toLowerCase().includes(tabSearch.toLowerCase()))
     .sort((a,b)=>{
       if(todoSort==="priority")return(PRI_RANK[a.priority]??1)-(PRI_RANK[b.priority]??1);
@@ -1838,6 +1859,10 @@ function BizPlanner(){
               <option value="priority">중요도</option><option value="due">마감일</option>
             </select>
           </div>
+          {todoKws.length>0&&<div className="td-kw" role="group" aria-label="키워드별 보기">
+            <span>키워드</span>
+            {todoKws.map(x=><button key={x.k} aria-pressed={kwOn===x.k} onClick={()=>setTodoKw(kwOn===x.k?"":x.k)}>{x.l}({x.n})</button>)}
+          </div>}
           {fTodos.length===0?<div style={{textAlign:"center",padding:"32px 0",color:"#625E54"}}><div style={{fontSize:21,marginTop:4}}>{todoFilt==="completed"?"완료 항목 없음":"할 일 없음"}</div></div>
           :<>
             {tdAct.length>0&&<p className="bp-sum td-sum">{tdAge.map(g=><span key={g.l}>{g.l} <strong>{g.items.length}</strong>건</span>)}{dupN>0&&<span className="dup">중복 의심 <strong>{dupN}</strong>건</span>}</p>}
@@ -1899,7 +1924,7 @@ function BizPlanner(){
           </div>
           {tdToday.length===0?<div className="sb-empty">
             <p>아직 고른 일이 없습니다. 할일 탭에서 항목의 "오늘" 버튼을 누르면 여기에 모입니다.</p>
-            <button onClick={()=>{setTab("todo");setTodoView("active");setTodoFilt("all");window.scrollTo(0,0);}}>할일에서 고르기</button>
+            <button onClick={()=>{setTab("todo");setTodoView("active");setTodoFilt("all");setTodoKw("");window.scrollTo(0,0);}}>할일에서 고르기</button>
           </div>
           :<ol className="tt-list" aria-label="오늘 끝낼 일">
             {tdToday.map(td=>{const p=PRI[td.priority]||PRI.medium,open=!td.completed;
@@ -1979,6 +2004,12 @@ function BizPlanner(){
         .td-dup-act{flex:1 1 auto;display:flex;align-items:center;gap:10px}
         .td-dup button{margin-left:auto;min-height:44px;padding:0 16px;border:1px solid #B5361F;border-radius:0;background:#FBFAF5;color:#B5361F;font-size:18px;font-weight:600;cursor:pointer}
         /* 오늘 끝낼 일 고르기: 고르면 주홍으로 채운다 */
+        /* 키워드 줄: 한 줄로 두고 넘치면 옆으로 민다 */
+        .td-kw{display:flex;gap:4px;align-items:center;margin-bottom:8px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+        .td-kw::-webkit-scrollbar{display:none}
+        .td-kw span{flex-shrink:0;font-size:18px;color:#625E54;margin-right:4px}
+        .td-kw button{flex-shrink:0;min-height:44px;padding:0 12px;border:1px solid #D8D3C6;border-radius:0;background:#FBFAF5;color:#625E54;font-size:18px;font-weight:600;cursor:pointer}
+        .td-kw button[aria-pressed=true]{border-color:#15140F;background:#15140F;color:#FBFAF5}
         .td-pick{flex-shrink:0;min-height:44px;padding:0 12px;border:1px solid #625E54;border-radius:0;background:#FBFAF5;color:#15140F;font-size:18px;font-weight:600;cursor:pointer}
         .td-pick[aria-pressed=true]{border-color:#15140F;background:#15140F;color:#FBFAF5}
         .dd-adv{margin:12px 0 0;font-size:21px;line-height:1.5;color:#15140F;word-break:keep-all}
