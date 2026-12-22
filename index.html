@@ -201,6 +201,15 @@ const briefDue=(d,shown)=>{const k=briefSlot(d);return k&&k>(shown||"")?k:null;}
 const AGE_G=[[0,"1주 미만"],[7,"1주 이상"],[14,"2주 이상"],[21,"3주 이상"],[30,"1개월 이상"]];
 const ageOf=t=>t.createdDate?Math.max(0,dBtw(t.createdDate,TODAY)):0;
 const ageGroup=d=>AGE_G.reduce((g,[n],i)=>d>=n?i:g,0);
+// tdsort:start
+// 할일 정렬: 어느 기준이든 같은 값이면 최근 등록한 것이 위. 등록일은 날짜까지만 있어 같은 날은 목록에 늦게 들어간 것을 위로 둔다.
+const sortTodos=(list,mode,rank)=>{
+  const recent=(a,b)=>(b.createdDate||"").localeCompare(a.createdDate||"");
+  const key=mode==="priority"?(a,b)=>(rank[a.priority]??1)-(rank[b.priority]??1)
+    :mode==="due"?(a,b)=>(a.dueDate||"9999").localeCompare(b.dueDate||"9999"):()=>0;
+  return [...list].reverse().sort((a,b)=>key(a,b)||recent(a,b));
+};
+// tdsort:end
 // 오늘 끝낼 일: 할일 탭에서 고른 날을 todayDate 에 적는다 (빼면 null). 오늘 탭에는 아직 못 끝낸 것(지난날 고르고 못 끝낸 것 포함)과 오늘 끝낸 것이 나온다.
 const isPicked=t=>!!t.todayDate&&(!t.completed||t.completedDate===TODAY);
 const PRI_RANK={high:0,medium:1,low:2};
@@ -1280,7 +1289,7 @@ function BizPlanner(){
   const[search,setSearch]=useState("");const[todoFilt,setTodoFilt]=useState("all");const[todoKw,setTodoKw]=useState("");
   // 오늘 브리핑: 띄울 칸 이름 또는 null. 닫은 칸은 기기마다 localStorage "bp-brief-shown" 에 적는다 (동기화하지 않는다. 기기마다 한 번씩 뜬다)
   const[brief,setBrief]=useState(null);const briefSum=useRef(()=>"");const briefNoti=useRef("");const[todoView,setTodoView]=useState("active");const[tArchQ,setTArchQ]=useState("");
-  const[todoSort,setTodoSort]=useState("priority");const[globalSearch,setGlobalSearch]=useState(false);
+  const[todoSort,setTodoSort]=useState("recent");const[globalSearch,setGlobalSearch]=useState(false);
   const[dEvents,setDEvents]=useState(()=>ld("bp-dooray-events",[]));
   const[schedView,setSchedView]=useState(()=>ld("bp-sched-view","cal"));
   const[dooray,setDooray]=useState(()=>({st:"idle",error:"",at:ld("bp-dooray-at",null),calendars:[]}));
@@ -1717,13 +1726,9 @@ function BizPlanner(){
   const stTodos=useMemo(()=>todos.filter(t=>todoFilt==="active"?!t.completed:todoFilt==="completed"?t.completed:true),[todos,todoFilt]);
   const todoKws=useMemo(()=>todoKeywords(stTodos),[stTodos]);
   const kwOn=todoKws.some(x=>x.k===todoKw)?todoKw:"";
-  const fTodos=stTodos.filter(t=>!kwOn||kwHit(t.title,kwOn))
-    .filter(t=>!tabSearch||t.title.toLowerCase().includes(tabSearch.toLowerCase()))
-    .sort((a,b)=>{
-      if(todoSort==="priority")return(PRI_RANK[a.priority]??1)-(PRI_RANK[b.priority]??1);
-      if(todoSort==="due"){if(!a.dueDate&&!b.dueDate)return 0;if(!a.dueDate)return 1;if(!b.dueDate)return -1;return a.dueDate.localeCompare(b.dueDate);}
-      return 0;
-    });
+  const fTodos0=stTodos.filter(t=>!kwOn||kwHit(t.title,kwOn))
+    .filter(t=>!tabSearch||t.title.toLowerCase().includes(tabSearch.toLowerCase()));
+  const fTodos=sortTodos(fTodos0,todoSort,PRI_RANK);
   const upcoming=dedup(evAll.filter(e=>e.date>TODAY)).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||"")).slice(0,8);
   const selDO=pD(selDate);const dateLbl=`${selDO.getMonth()+1}월 ${selDO.getDate()}일 (${DAYS_KR[selDO.getDay()]})`;
   // ponytail: "지금" 선은 화면이 다시 그려질 때만 움직인다. 분 단위로 정확해야 하면 1분 타이머를 단다.
@@ -1912,7 +1917,7 @@ function BizPlanner(){
               <button key={k} onClick={()=>setTodoFilt(k)} style={{padding:"4px 12px",borderRadius:0,border:todoFilt===k?"2px solid #15140F":"2px solid #D8D3C6",background:todoFilt===k?"#15140F":"#FBFAF5",color:todoFilt===k?"#fff":"#625E54",fontWeight:600,fontSize:18,cursor:"pointer"}}>{l}({c})</button>)}
             <div style={{flex:1}}/>
             <select value={todoSort} onChange={e=>setTodoSort(e.target.value)} style={{padding:"4px 8px",borderRadius:0,border:"1.5px solid #D8D3C6",fontSize:18,color:"#625E54",background:"#FBFAF5"}}>
-              <option value="priority">중요도</option><option value="due">마감일</option>
+              <option value="recent">최근 등록</option><option value="priority">중요도</option><option value="due">마감일</option>
             </select>
           </div>
           {todoKws.length>0&&<div className="td-kw" role="group" aria-label="키워드별 보기">
