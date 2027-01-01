@@ -155,28 +155,44 @@ const PRI = { high:{bg:"#F7E9E4",text:"#B5361F",dot:"#B5361F",label:"상"}, medi
 const CAT = { meeting:{i:"🤝",l:"미팅"}, call:{i:"📞",l:"통화"}, task:{i:"📋",l:"업무"}, travel:{i:"✈️",l:"출장"}, personal:{i:"👤",l:"개인"}, deadline:{i:"⏰",l:"마감"} };
 const ALARM_OPTS = [{v:0,l:"정시"},{v:5,l:"5분 전"},{v:10,l:"10분 전"},{v:15,l:"15분 전"},{v:30,l:"30분 전"},{v:60,l:"1시간 전"},{v:1440,l:"1일 전"}];
 const TODO_CATS = ["업무","개인","프로젝트","연구","기타"];
+// routinev2:start (test/routinev2.test.js 가 이 구간을 읽는다)
 // Weekly routines: days = weekday numbers (0=일 … 6=토), time = optional "HH:MM"
 const WEEKLY_ROUTINES = [
-  {id:"weekly_report",label:"장일태 이사장님 주간보고",icon:"📊",short:"주간보고",days:[1],time:"14:00"},
+  {id:"weekly_report",label:"이사장님 보고",icon:"📊",short:"이사장님",days:[1],time:"14:00"},
   {id:"wonkwang_lecture",label:"원광대 강의 준비",icon:"🎓",short:"원광대",days:[3],time:"09:00"},
 ];
-const DEFAULT_ROUTINES = [
-  {id:"exercise",label:"운동 30분 이상",icon:"💪",short:"운동"},
-  {id:"english1",label:"영어공부 1",icon:"📗",short:"영어1"},
-  {id:"english2",label:"영어공부 2",icon:"📘",short:"영어2"},
-  {id:"reading",label:"독서 30분",icon:"📚",short:"독서"},
-  {id:"writing",label:"글쓰기 1건",icon:"✍️",short:"글쓰기"},
-  {id:"networking",label:"네트워킹 메시지 3건+",icon:"💬",short:"네트워킹"},
-  ...WEEKLY_ROUTINES,
+// 매일 루틴 (2027-01-01 개편). v:2 는 개편을 적용했다는 표시. 예전 항목과 뜻이 이어지는 것은 id 를 그대로 써서 체크 기록이 이어진다
+const DAILY_ROUTINES = [
+  {id:"exercise",label:"유산소 30분",icon:"🏃",short:"유산소",v:2},
+  {id:"pushup",label:"푸쉬업 50개",icon:"💪",short:"푸쉬업",v:2},
+  {id:"pullup",label:"턱걸이 10개",icon:"🏋️",short:"턱걸이",v:2},
+  {id:"english1",label:"영어공부 20분(전화)",icon:"📞",short:"영어전화",v:2},
+  {id:"english2",label:"영어공부(복습)",icon:"📘",short:"영어복습",v:2},
+  {id:"reading",label:"독서 30분",icon:"📚",short:"독서",v:2},
+  {id:"writing",label:"손글씨 쓰기 30분",icon:"✍️",short:"손글씨",v:2},
+  {id:"networking",label:"네트워킹 메시지 3건",icon:"💬",short:"네트워킹",v:2},
+  {id:"video",label:"영상만들기 1건",icon:"🎬",short:"영상",v:2},
 ];
+const DEFAULT_ROUTINES = [...DAILY_ROUTINES,...WEEKLY_ROUTINES];
+// 저장된 목록을 개편안으로 한 번 바꾼다: 매일 루틴은 위 9개로 갈고, 요일 루틴은 남기되 월요일 보고 이름만 바꾼다.
+// 새로 생긴 항목에는 시작일(from)을 적어 그 전 날짜의 달성률과 연속 기록에 들어가지 않게 한다. 이미 바꾼 목록(v:2 가 하나라도 있음)은 그대로 돌려준다
+const routineV2 = (items,today) => {
+  items=items||[];
+  if(items.some(r=>r&&r.v===2))return items;
+  const old=new Set(items.map(r=>r.id)),wk=WEEKLY_ROUTINES[0];
+  return [...DAILY_ROUTINES.map(r=>old.has(r.id)?r:{...r,from:today}),
+    ...items.filter(r=>r.days&&r.days.length).map(r=>r.id===wk.id?{...r,label:wk.label,short:wk.short}:r)];
+};
 // Ensure weekly routines exist in a stored item list (one-time migration)
 const withWeekly = items => {
   const ids=new Set((items||[]).map(r=>r.id));
   const missing=WEEKLY_ROUTINES.filter(w=>!ids.has(w.id));
   return missing.length?[...(items||[]),...missing]:items;
 };
+// routinev2:end
 // Is routine r active on date string ds?
 const routineActive = (r,ds) => {
+  if(r.from&&ds<r.from)return false;
   if(!r.days||r.days.length===0)return true;
   return r.days.includes(pD(ds).getDay());
 };
@@ -1560,6 +1576,12 @@ function BizPlanner(){
     sv("bp-routine-items",next);
     queueSync();
   },[queueSync]);
+  // 루틴 개편(routineV2)을 저장된 목록에 한 번 적용한다. 로그인했으면 클라우드와 맞춘 뒤에만 한다 (받기 전의 낡은 목록을 바꿔 올리면 다른 기기에서 고친 것을 덮는다)
+  useEffect(()=>{
+    if(loading||authLoading||(user&&(cloudSt!=="synced"||!cloudOkRef.current)))return;
+    const next=routineV2(routineItems,TODAY);
+    if(next!==routineItems)updateRoutineItems(withWeekly(next));
+  },[loading,authLoading,user,cloudSt,routineItems,updateRoutineItems]);
 
   const shareUrl=async(url,title)=>{
     if(navigator.share){try{await navigator.share({title,url});return;}catch{}}
